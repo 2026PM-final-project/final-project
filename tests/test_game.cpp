@@ -343,14 +343,17 @@ int main() {
             }
         }
     });
-    test("53 all stages guarantee every item and a hidden exit",[]{
-        Game g;
-        for(int s=1;s<=3;++s) {
-            g.loadStage(s);
-            for(int type=1;type<=3;++type) {
-                require(std::count(g.hidden.begin(),g.hidden.end(),Item(type))>0);
+    test("53 all stages retain two guaranteed items per type and an item-free hidden exit",[]{
+        for(unsigned seed=0;seed<32;++seed) {
+            Game g(seed);
+            for(int s=1;s<=3;++s) {
+                g.loadStage(s);
+                for(int type=1;type<=3;++type) {
+                    require(std::count(g.hidden.begin(),g.hidden.end(),Item(type))>=2);
+                }
+                require(g.tile(g.exit)==Tile::Soft&&g.hidden[Game::index(g.exit)]==Item::None);
+                require(g.players[0].cell()==Cell{1,1});
             }
-            require(g.tile(g.exit)==Tile::Soft);require(g.players[0].cell()==Cell{1,1});
         }
     });
     test("54 deterministic seed produces reproducible stages",[]{

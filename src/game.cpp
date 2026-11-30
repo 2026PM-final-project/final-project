@@ -170,7 +170,7 @@ void Game::buildArena(unsigned seed) {
         hidden[index(itemChoices[i])]=guaranteed[i];
     for(int i=static_cast<int>(guaranteed.size());i<static_cast<int>(itemChoices.size());++i) {
         Cell c=itemChoices[i];
-        if(random()%100<22) hidden[index(c)]=Item(1+random()%3);
+        if(random()%100<11) hidden[index(c)]=Item(1+random()%3);
     }
 }
 void Game::newGame() {
