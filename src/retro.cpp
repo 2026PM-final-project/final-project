@@ -6,7 +6,8 @@
 
 namespace bomber {
 namespace {
-constexpr float Pi=3.14159265f,BoardX=64,BoardY=138,CellSize=48;
+constexpr float Pi=3.14159265f,BoardY=138,CellSize=48;
+constexpr float BoardCenterX=CanvasWidth*.5f,BoardX=BoardCenterX-Width*CellSize*.5f;
 struct Color {float r,g,b;};
 constexpr Color White{.96f,.96f,.90f},Gold{1,.72f,.18f},Purple{.35f,.20f,.57f};
 void rect(float x,float y,float w,float h,Color c,float alpha=1) {
@@ -155,15 +156,13 @@ void Renderer::retroBoard(const Game& game,const View& view) {
     };
     for(const auto& enemy:game.enemies)if(enemy.alive) {
         float x=BoardX+enemy.x*CellSize,y=BoardY+enemy.y*CellSize;
-        int sprite=enemy.kind==EnemyKind::Chaser?5:enemy.kind==EnemyKind::Armored?6:enemy.kind==EnemyKind::Swift?7:4;
+        int sprite=enemy.kind==EnemyKind::Chaser?5:4;
         texture(retroTextures[sprite],x-19,y-19,38,38,{1,1,1});eyes(x,y);
-        if(enemy.kind==EnemyKind::Armored)for(int hp=0;hp<enemy.hp;++hp)rect(x-7+9*hp,y-23,6,4,Gold);
-        if(enemy.kind==EnemyKind::Swift)rect(x-25,y+6,10,3,{.6f,1,1});
     }
     for(const auto& player:game.players)if(player.alive) {
         if(player.invincible>0&&int(view.time*12)%2)continue;
         float x=BoardX+player.x*CellSize,y=BoardY+player.y*CellSize;
-        texture(retroTextures[player.id?7:3],x-20,y-20,40,40,{1,1,1});eyes(x,y);
+        texture(retroTextures[3],x-20,y-20,40,40,{1,1,1});eyes(x,y);
     }
     if(view.paths)for(int y=0;y<Height;++y)for(int x=0;x<Width;++x) {
         int distance=distances[Game::index({x,y})];
@@ -171,35 +170,16 @@ void Renderer::retroBoard(const Game& game,const View& view) {
     }
 }
 
-// [03] Imported 1UP/HIGH SCORE/STAGE header, lives and F/B/S badges and single-player HUD.
+// [03] Score/stage header, centered board border, lives and F/B/S badges.
 void Renderer::retroHud(const Game& game,const View& view) {
     rect(0,0,1280,900,{0,0,0});
     centered(144,32,"1UP",1,.31f,.86f,.45f);
     centered(144,68,number(game.score),1,.96f,.96f,.96f);
     int best=std::max(game.score,view.ranks.empty()?0:view.ranks.front().score);
-    centered(600,32,"HIGH SCORE",1,.94f,.26f,.22f);centered(600,68,number(best),1,.96f,.96f,.96f);
+    centered(BoardCenterX,32,"HIGH SCORE",1,.94f,.26f,.22f);centered(BoardCenterX,68,number(best),1,.96f,.96f,.96f);
     centered(1094,32,"STAGE",1,.27f,.57f,1);centered(1094,68,std::to_string(game.stage),1,.96f,.96f,.96f);
-    centered(424,113,"BOMBERMAN / MAP "+std::to_string(game.mapVariant)+"/15 / SEED "+std::to_string(game.mapSeed),0,.73f,.70f,.80f);
-    border(62,136,724,628,{.18f,.18f,.23f});
-    auto card=[&](float y,float h){rect(840,y,390,h,{.035f,.035f,.05f});border(840,y,390,h,{.18f,.18f,.23f});};
-    float top=138;
-    for(const auto& player:game.players) {
-        card(top,163.f);
-        text(862,top+31,"P"+std::to_string(player.id+1)+" / "+bombName(player.selected),1,player.id?.35f:.25f,.7f,1);
-        int active=0;for(const auto& bomb:game.bombs)if(bomb.owner==player.id)++active;
-        text(862,top+65,"FIRE "+std::to_string(player.range),0,1,.65f,.35f);
-        text(862,top+94,"BOMBS "+std::to_string(active)+" / "+std::to_string(player.capacity),0,.75f,.82f,1);
-        std::ostringstream speed;speed<<std::fixed<<std::setprecision(2)<<player.speed();
-        text(862,top+123,"SPEED "+speed.str()+"  LV "+std::to_string(player.speedLevel),0,.62f,.84f,.46f);
-        top+=182.f;
-    }
-    card(top,144);text(862,top+31,"ENEMIES / "+std::to_string(game.aliveEnemies()),1,.94f,.78f,.50f);
-    text(862,top+65,"ORANGE  straight until blocked",0,.95f,.56f,.28f);
-    text(862,top+94,"PURPLE  BFS chase within 8",0,.80f,.48f,.94f);
-    text(862,top+123,"STEEL 2 HP / CYAN fast",0,.65f,.75f,.83f);top+=163;
-    card(top,137);text(862,top+31,game.practice?"PRACTICE / UNRANKED":"CAMPAIGN",1,.82f,.82f,.42f);
-    text(862,top+67,std::string("EXIT / ")+(game.exitOpen()?"OPEN":game.exitRevealed?"LOCKED":"HIDDEN"),0,.89f,.79f,.45f);
-    text(862,top+99,"Defeat > reveal > enter",0,.74f,.74f,.80f);
+    centered(BoardCenterX,113,"BOMBERMAN / MAP "+std::to_string(game.mapVariant)+"/15 / SEED "+std::to_string(game.mapSeed),0,.73f,.70f,.80f);
+    border(BoardX-2,BoardY-2,Width*CellSize+4,Height*CellSize+4,{.18f,.18f,.23f});
     for(int i=0;i<game.lives;++i) {
         float x=73.f+i*36;texture(retroTextures[3],x,798,30,30,{1,1,1});
         rect(x+7,808,4,5,White);rect(x+19,808,4,5,White);
@@ -273,17 +253,17 @@ void Renderer::retroTitleScreen() {
 void Renderer::retroOverlay(const Game& game,const View& view) {
     auto modal=[&](float x,float y,float w,float h){rect(x,y,w,h,{0,0,0});border(x,y,w,h,Purple);};
     if(view.ranking) {
-        modal(116,205,620,515);centered(426,260,"HIGH SCORES",2,1,.56f,.10f);
-        centered(426,291,"STAGE 3 CLEARS / LOCAL TIME (24H)",0,.78f,.78f,.82f);
-        if(view.ranks.empty())centered(426,330,"Clear STAGE 3 to set a record.",0,.90f,.90f,.84f);
+        modal(BoardCenterX-310,205,620,515);centered(BoardCenterX,260,"HIGH SCORES",2,1,.56f,.10f);
+        centered(BoardCenterX,291,"STAGE 3 CLEARS / LOCAL TIME (24H)",0,.78f,.78f,.82f);
+        if(view.ranks.empty())centered(BoardCenterX,330,"Clear STAGE 3 to set a record.",0,.90f,.90f,.84f);
         for(size_t i=0;i<view.ranks.size()&&i<10;++i) {
             const auto& row=view.ranks[i];
-            text(145,315+float(i)*30,std::to_string(i+1)+". "+number(row.score)+"  S"+std::to_string(row.stage)+"  "+row.clearedAt,0,.94f,.94f,.88f);
+            text(BoardCenterX-281,315+float(i)*30,std::to_string(i+1)+". "+number(row.score)+"  S"+std::to_string(row.stage)+"  "+row.clearedAt,0,.94f,.94f,.88f);
         }
-        centered(426,691,"PRESS ENTER TO EXIT",0,.88f,.87f,.38f);return;
+        centered(BoardCenterX,691,"PRESS ENTER TO EXIT",0,.88f,.87f,.38f);return;
     }
     if(view.help) {
-        modal(70,170,720,601);centered(430,226,"HOW TO PLAY",2,1,.56f,.1f);
+        modal(BoardCenterX-360,170,720,601);centered(BoardCenterX,226,"HOW TO PLAY",2,1,.56f,.1f);
         const char* rows[]={"Arrows: move / Space: bomb",
             "Single-player campaign / Three lives, three stages",
             "Q: bomb type / E: remote detonation",
@@ -297,29 +277,29 @@ void Renderer::retroOverlay(const Game& game,const View& view) {
             "Orange goes straight until blocked. Purple uses BFS.",
             "Broken crate cells burn too. Wait before taking drops.",
             "Defeat enemies, reveal the exit, then enter it."};
-        for(int i=0;i<13;++i)text(96,274.f+i*33,rows[i],0,.87f,.87f,.83f);
-        centered(430,745,"H / F1 / ESC  BACK",0,.88f,.87f,.38f);return;
+        for(int i=0;i<13;++i)text(BoardCenterX-334,274.f+i*33,rows[i],0,.87f,.87f,.83f);
+        centered(BoardCenterX,745,"H / F1 / ESC  BACK",0,.88f,.87f,.38f);return;
     }
     if(view.menu) {
-        modal(118,260,612,320);
-        centered(426,325,"BOMBERMAN",2,1,.56f,.09f);
-        centered(426,377,"STAGE 1",1,.27f,.57f,1);
-        centered(426,442,"Press SPACE to start",1,.86f,.92f,.35f);
-        centered(426,486,"ARROWS: MOVE     SPACE: BOMB",0,.95f,.95f,.90f);
-        centered(426,532,"H: Help    R: Ranking    N/M: Sound",0,.78f,.78f,.82f);
+        modal(BoardCenterX-306,260,612,320);
+        centered(BoardCenterX,325,"BOMBERMAN",2,1,.56f,.09f);
+        centered(BoardCenterX,377,"STAGE 1",1,.27f,.57f,1);
+        centered(BoardCenterX,442,"Press SPACE to start",1,.86f,.92f,.35f);
+        centered(BoardCenterX,486,"ARROWS: MOVE     SPACE: BOMB",0,.95f,.95f,.90f);
+        centered(BoardCenterX,532,"H: Help    R: Ranking    N/M: Sound",0,.78f,.78f,.82f);
         return;
     }
     if(view.readyTime>0) {
-        modal(140,318,570,224);centered(425,385,"STAGE "+std::to_string(game.stage),2,.27f,.57f,1);
-        centered(425,438,std::to_string(game.aliveEnemies())+" ENEMIES / GET READY",1,.93f,.87f,.65f);
-        centered(425,498,"SPACE / ENTER TO BEGIN",0,.88f,.87f,.38f);return;
+        modal(BoardCenterX-285,318,570,224);centered(BoardCenterX,385,"STAGE "+std::to_string(game.stage),2,.27f,.57f,1);
+        centered(BoardCenterX,438,std::to_string(game.aliveEnemies())+" ENEMIES / GET READY",1,.93f,.87f,.65f);
+        centered(BoardCenterX,498,"SPACE / ENTER TO BEGIN",0,.88f,.87f,.38f);return;
     }
     if(game.phase==Phase::Playing)return;
-    modal(118,316,612,232);
+    modal(BoardCenterX-306,316,612,232);
     std::string title=game.phase==Phase::Paused?"PAUSED":game.phase==Phase::GameOver?"GAME OVER":game.phase==Phase::Victory?"FINAL STAGE CLEAR!":"STAGE CLEAR!";
-    centered(426,380,title,2,1,.69f,.20f);
-    centered(426,430,"SCORE "+number(game.score),1,.95f,.95f,.86f);
-    centered(426,498,game.phase==Phase::Paused?"P / RESUME":game.phase==Phase::StageClear?
+    centered(BoardCenterX,380,title,2,1,.69f,.20f);
+    centered(BoardCenterX,430,"SCORE "+number(game.score),1,.95f,.95f,.86f);
+    centered(BoardCenterX,498,game.phase==Phase::Paused?"P / RESUME":game.phase==Phase::StageClear?
              (game.practice?"F3 / NEXT LAB":"SPACE / NEXT STAGE"):"SPACE / PLAY AGAIN",0,.87f,.87f,.36f);
 }
 } // namespace bomber

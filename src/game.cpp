@@ -5,6 +5,7 @@
 #include <cmath>
 #include <numeric>
 #include <queue>
+#include <set>
 
 namespace bomber {
 // [01] Grid geometry and actor properties.
@@ -34,9 +35,7 @@ bool Actor::centered() const {
            std::abs(y - (std::floor(y) + .5f)) < .001f;
 }
 float Enemy::speed() const {
-    if (kind == EnemyKind::Swift) return 2.7f;
     if (kind == EnemyKind::Chaser) return 2.15f;
-    if (kind == EnemyKind::Armored) return 1.4f;
     return 1.65f;
 }
 const char* bombName(BombKind k) {
@@ -205,15 +204,14 @@ void Game::loadStage(int number, bool keepAbilities) {
         p.fireItemsCollected = p.bombItemsCollected = p.speedItemsCollected = 0;
     }
     auto add = [&](Cell c, EnemyKind kind) {
-        Enemy e; e.spawn = c; e.kind = kind; e.hp = kind == EnemyKind::Armored ? 2 : 1;
+        Enemy e; e.spawn = c; e.kind = kind;
         enemies.push_back(e);
         setTile(c, Tile::Floor);
     };
     add({13, 1}, EnemyKind::Wanderer);
     add({1, 11}, EnemyKind::Chaser);
     add({7, 7}, EnemyKind::Wanderer);
-    if (stage >= 2) add({11, 5}, EnemyKind::Armored);
-    if (stage >= 3) { add({5, 9}, EnemyKind::Swift); add({9, 3}, EnemyKind::Chaser); }
+    if (stage >= 3) add({9, 3}, EnemyKind::Chaser);
     resetPositions();
     // Initial play has no immunity: the player can demonstrate self-inflicted damage.
     for (auto& p : players) p.invincible = 0;
@@ -236,8 +234,7 @@ void Game::loadScene(Scene scene) {
         a.travel = a.direction = Direction::None;
     };
     auto enemy = [&](Cell c, EnemyKind kind) {
-        Enemy e; position(e, c); e.kind = kind;
-        e.hp = kind == EnemyKind::Armored ? 2 : 1; enemies.push_back(e);
+        Enemy e; position(e, c); e.kind = kind; enemies.push_back(e);
     };
     auto bomb = [&](Cell c, int range, float fuse, BombKind kind = BombKind::Normal) {
         bombs.push_back({nextBombId++, 0, c, range, fuse, kind});
@@ -262,8 +259,8 @@ void Game::loadScene(Scene scene) {
         enemy({13, 11}, EnemyKind::Wanderer);
         notice = "Break crates at (3,1), (1,3), (3,3): Fire / Bomb / Speed.";
     } else if (scene == Scene::Exit) {
-        position(players[0], {11, 9}); enemy({13, 9}, EnemyKind::Armored);
-        // The last enemy lives near the concealed exit; two hits prove the lock condition.
+        position(players[0], {11, 9}); enemy({13, 9}, EnemyKind::Wanderer);
+        // The last enemy lives near the concealed exit to demonstrate the lock condition.
         setTile(exit, Tile::Soft); position(enemies[0], {13, 11});
         players[0].capacity = 3; players[0].range = 3;
         notice = "Reveal the exit at (13,9). It stays locked until the last enemy dies.";
@@ -271,8 +268,8 @@ void Game::loadScene(Scene scene) {
         position(players[0], {3, 5}); players[0].capacity = 5; players[0].range = 5;
         players[0].selected = BombKind::Pierce;
         setTile({5, 5}, Tile::Soft); setTile({7, 5}, Tile::Soft); setTile({9, 5}, Tile::Soft);
-        enemy({11, 5}, EnemyKind::Armored); enemy({13, 11}, EnemyKind::Swift);
-        notice = "Q: NORMAL / PIERCE / REMOTE. E: remote trigger. Armor takes two blasts.";
+        enemy({11, 5}, EnemyKind::Wanderer); enemy({13, 11}, EnemyKind::Chaser);
+        notice = "Q: NORMAL / PIERCE / REMOTE. E: remote trigger.";
     } else {
         position(players[0], {1, 1}); enemy({5, 1}, EnemyKind::Chaser);
         notice = "Let the chaser touch you: lives -1, survivors return to spawn.";
@@ -437,7 +434,7 @@ void Game::explodeBombs(const std::vector<int>& ids) {
     }
 }
 
-// [08] Contacts: circle/AABB, unique blast damage, items, lives, open exit.
+// [08] Contacts: circle/AABB, single-hit enemies, items, lives, open exit.
 bool Game::touches(const Actor& a, Cell c, float radius) const {
     float dx = a.x - std::clamp(a.x, float(c.x), float(c.x + 1));
     float dy = a.y - std::clamp(a.y, float(c.y), float(c.y + 1));
@@ -465,11 +462,9 @@ void Game::loseLife() {
 void Game::resolveContacts() {
     if (phase != Phase::Playing) return;
     for (auto& e : enemies) if (e.alive) for (const auto& f : flames) {
-        if (touches(e, f.cell) && e.hitBlasts.insert(f.blastId).second) {
-            if (--e.hp <= 0) {
-                e.alive = false; score += e.kind == EnemyKind::Armored ? 400 : 200;
-                events.push_back(Event::EnemyDown); break;
-            }
+        if (touches(e, f.cell)) {
+            e.alive = false; score += 200;
+            events.push_back(Event::EnemyDown); break;
         }
     }
     for (auto& p : players) if (p.alive && p.invincible <= 0.f) {

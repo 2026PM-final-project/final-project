@@ -44,7 +44,7 @@ static void addBomb(Game& g,Cell c,int range=1,float fuse=2.5f,BombKind kind=Bom
     g.bombs.push_back({g.nextBombId++,owner,c,range,fuse,kind});
 }
 static void addEnemy(Game& g,Cell c,EnemyKind kind=EnemyKind::Wanderer) {
-    Enemy e;at(e,c);e.kind=kind;e.hp=kind==EnemyKind::Armored?2:1;g.enemies.push_back(e);
+    Enemy e;at(e,c);e.kind=kind;g.enemies.push_back(e);
 }
 
 // [02] Core specification 1-8: movement, ownership, blast rays and queue chains.
@@ -244,7 +244,7 @@ int main() {
     test("41 stages preserve abilities, score and lives",[]{
         Game g;g.players[0].range=4;g.score=700;g.lives=2;g.phase=Phase::StageClear;
         g.nextStage();require(g.stage==2&&g.players[0].range==4&&g.score==700&&g.lives==2);
-        require(g.aliveEnemies()==4&&g.phase==Phase::Playing);
+        require(g.aliveEnemies()==3&&g.phase==Phase::Playing);
     });
     test("42 third stage open exit wins entire campaign",[]{
         auto g=empty();g.stage=3;g.exitRevealed=true;at(g.players[0],g.exit);g.resolveContacts();
@@ -282,14 +282,35 @@ int main() {
         addEnemy(g,{5,5},EnemyKind::Chaser);advance(g,FixedStep);
         require(g.enemies[0].path.size()==3&&g.enemies[0].travel==Direction::Right);
     });
-    test("49 armor takes two distinct blasts, not two flame frames",[]{
-        auto g=empty();addEnemy(g,{5,5},EnemyKind::Armored);addBomb(g,{4,5});
-        g.explodeBombs({1});g.resolveContacts();g.resolveContacts();require(g.enemies[0].alive&&g.enemies[0].hp==1);
-        g.flames.clear();addBomb(g,{4,5});g.explodeBombs({2});g.resolveContacts();require(!g.enemies[0].alive);
+    test("49 all campaign and lab enemies die in one hit and score once",[]{
+        auto verifyEnemies=[](Game& g) {
+            const int count=g.aliveEnemies(),score=g.score;
+            require(count>0);g.flames.clear();g.players[0].invincible=1000;
+            for(const auto& enemy:g.enemies) {
+                require(enemy.kind==EnemyKind::Wanderer||enemy.kind==EnemyKind::Chaser);
+                g.flames.push_back({enemy.cell(),FlameTime,0,1});
+            }
+            g.resolveContacts();require(g.aliveEnemies()==0&&g.score==score+count*200);
+            g.resolveContacts();require(g.score==score+count*200,"enemy scored twice");
+        };
+        for(unsigned seed=0;seed<32;++seed) {
+            Game g(seed);
+            for(int stage=1;stage<=3;++stage) {
+                g.loadStage(stage);require(g.aliveEnemies()==(stage==3?4:3));
+                require(std::count_if(g.enemies.begin(),g.enemies.end(),[](const Enemy& enemy){
+                    return enemy.kind==EnemyKind::Wanderer;
+                })==2);
+                verifyEnemies(g);
+            }
+            for(int scene=0;scene<6;++scene) {g.loadScene(Scene(scene));verifyEnemies(g);}
+        }
     });
-    test("50 swift enemy is faster but constant-speed",[]{
-        auto g=empty();addEnemy(g,{5,5},EnemyKind::Swift);advance(g,.25f);
-        auto& e=g.enemies[0];require(near(std::abs(e.x-5.5f)+std::abs(e.y-5.5f),2.7f*.25f));
+    test("50 wanderer and chaser retain their constant movement speeds",[]{
+        for(auto kind:{EnemyKind::Wanderer,EnemyKind::Chaser}) {
+            auto g=empty();addEnemy(g,{5,5},kind);advance(g,.25f);
+            const float speed=kind==EnemyKind::Chaser?2.15f:1.65f;
+            auto& e=g.enemies[0];require(near(std::abs(e.x-5.5f)+std::abs(e.y-5.5f),speed*.25f));
+        }
     });
     test("51 pause freezes all clocks and bomb fuses",[]{
         auto g=empty();g.placeBomb(0);g.togglePause();advance(g,3);

@@ -4,7 +4,6 @@
 #include <cstdint>
 #include <functional>
 #include <random>
-#include <set>
 #include <string>
 #include <vector>
 
@@ -19,7 +18,7 @@ enum class Tile { Floor, Hard, Soft };
 enum class Item { None, Fire, Bomb, Speed };
 enum class Direction { None, Up, Down, Left, Right };
 enum class BombKind { Normal, Pierce, Remote };
-enum class EnemyKind { Wanderer, Chaser, Armored, Swift };
+enum class EnemyKind { Wanderer, Chaser };
 enum class Phase { Playing, Paused, StageClear, GameOver, Victory };
 enum class Event { Place, Explode, Pickup, Hurt, EnemyDown, Clear, Win };
 enum class Scene { Chain, Chase, Items, Exit, Specials, Life };
@@ -50,8 +49,6 @@ struct Player : Actor {
 };
 struct Enemy : Actor {
     EnemyKind kind = EnemyKind::Wanderer;
-    int hp = 1;
-    std::set<int> hitBlasts;
     std::vector<Cell> path;
     float speed() const;
 };
