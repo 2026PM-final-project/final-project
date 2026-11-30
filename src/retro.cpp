@@ -173,10 +173,10 @@ void Renderer::retroBoard(const Game& game,const View& view) {
 // [03] Score/stage header, centered board border, lives and F/B/S badges.
 void Renderer::retroHud(const Game& game,const View& view) {
     rect(0,0,1280,900,{0,0,0});
-    centered(144,32,"1UP",1,.31f,.86f,.45f);
-    centered(144,68,number(game.score),1,.96f,.96f,.96f);
+    centered(BoardCenterX,32,"MY SCORE",1,.31f,.86f,.45f);
+    centered(BoardCenterX,68,number(game.score),1,.96f,.96f,.96f);
     int best=std::max(game.score,view.ranks.empty()?0:view.ranks.front().score);
-    centered(BoardCenterX,32,"HIGH SCORE",1,.94f,.26f,.22f);centered(BoardCenterX,68,number(best),1,.96f,.96f,.96f);
+    centered(144,32,"HIGH SCORE",1,.94f,.26f,.22f);centered(144,68,number(best),1,.96f,.96f,.96f);
     centered(1094,32,"STAGE",1,.27f,.57f,1);centered(1094,68,std::to_string(game.stage),1,.96f,.96f,.96f);
     centered(BoardCenterX,113,"BOMBERMAN / MAP "+std::to_string(game.mapVariant)+"/15 / SEED "+std::to_string(game.mapSeed),0,.73f,.70f,.80f);
     border(BoardX-2,BoardY-2,Width*CellSize+4,Height*CellSize+4,{.18f,.18f,.23f});
@@ -254,7 +254,6 @@ void Renderer::retroOverlay(const Game& game,const View& view) {
     auto modal=[&](float x,float y,float w,float h){rect(x,y,w,h,{0,0,0});border(x,y,w,h,Purple);};
     if(view.ranking) {
         modal(BoardCenterX-310,205,620,515);centered(BoardCenterX,260,"HIGH SCORES",2,1,.56f,.10f);
-        centered(BoardCenterX,291,"STAGE 3 CLEARS / LOCAL TIME (24H)",0,.78f,.78f,.82f);
         if(view.ranks.empty())centered(BoardCenterX,330,"Clear STAGE 3 to set a record.",0,.90f,.90f,.84f);
         for(size_t i=0;i<view.ranks.size()&&i<10;++i) {
             const auto& row=view.ranks[i];
