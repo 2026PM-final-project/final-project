@@ -27,6 +27,7 @@ struct Application {
     void start() {
         game.newGame();recorded=false;view.menu=false;view.scene=-1;
         view.help=false;view.ranking=false;view.readyTime=1.2f;buffered.fill(Direction::None);
+        view.latestClear.reset();view.latestClearRank=-1;
     }
     bool tap(int key) {return key>=0&&key<256&&pressed[key];}
     bool keyHeld(int key) const {return key>=0&&key<256&&held[key];}
@@ -70,6 +71,7 @@ struct Application {
         if(tap(VK_F3)) {
             view.scene=(view.scene+1)%6;game.loadScene(Scene(view.scene));
             view.menu=false;view.paths=true;view.readyTime=0;recorded=false;
+            view.latestClear.reset();view.latestClearRank=-1;
             buffered.fill(Direction::None);
         }
         if(tap(VK_F4))start();
@@ -98,9 +100,13 @@ struct Application {
     void record() {
         if(recorded||game.practice||game.stage!=3||game.phase!=Phase::Victory)return;
         recorded=true;
-        if(!saveScore(directory/L"scores.tsv",{game.score,game.stage,1,localTimestamp()}))
+        view.latestClear=RankEntry{game.score,game.stage,1,localTimestamp()};
+        if(!saveScore(directory/L"scores.tsv",*view.latestClear,&view.latestClearRank))
             game.notice="Ranking could not be saved. Check folder write permission.";
         view.ranks=readScores(directory/L"scores.tsv");
+        view.menu=false;view.help=false;view.ranking=true;view.readyTime=0;
+        view.clearHighlightStarted=view.time;
+        pressed.fill(false);buffered.fill(Direction::None);
     }
 };
 static Application* application=nullptr;
@@ -182,6 +188,19 @@ int WINAPI WinMain(HINSTANCE instance,HINSTANCE,LPSTR commandLine,int show) {
         }
         if(capture=="help")app.view.help=true;
         if(capture=="ranking")app.view.ranking=true;
+        if(capture=="final-ranking"||capture=="final-ranking-dim"||capture=="final-ranking-outside") {
+            app.start();app.game.loadStage(3);app.game.phase=Phase::Victory;app.game.score=10500;
+            app.game.enemies.clear();app.game.exitRevealed=true;app.game.setTile(app.game.exit,Tile::Floor);
+            app.view.ranks={{12000,3,1,"2026-11-30 20:00:00"},{10500,3,1,"2026-11-30 21:00:00"},
+                            {10500,3,1,"2026-11-30 23:59:59"},{9200,3,1,"2026-11-30 22:00:00"}};
+            app.view.latestClear=app.view.ranks[2];app.view.latestClearRank=2;
+            if(capture=="final-ranking-outside") {
+                app.view.ranks.clear();app.view.latestClearRank=-1;
+                for(int i=0;i<10;++i)app.view.ranks.push_back({12000-i*100,3,1,"2026-11-30 20:00:00"});
+            }
+            app.view.ranking=true;app.view.readyTime=0;app.recorded=true;
+            app.view.time=capture=="final-ranking-dim"?.4f:0.f;
+        }
         if(capture=="stage2") {app.start();app.game.loadStage(2);app.view.readyTime=0;}
         app.captureMode=true;
     } else app.audio.start();

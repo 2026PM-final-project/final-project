@@ -254,10 +254,17 @@ void Renderer::retroOverlay(const Game& game,const View& view) {
     auto modal=[&](float x,float y,float w,float h){rect(x,y,w,h,{0,0,0});border(x,y,w,h,Purple);};
     if(view.ranking) {
         modal(BoardCenterX-310,205,620,515);centered(BoardCenterX,260,"HIGH SCORES",2,1,.56f,.10f);
-        if(view.ranks.empty())centered(BoardCenterX,330,"Clear STAGE 3 to set a record.",0,.90f,.90f,.84f);
+        const float glow=.65f+.35f*(.5f+.5f*std::cos((view.time-view.clearHighlightStarted)*2*Pi*1.25f));
+        const Color highlight{glow,.78f*glow,.55f*glow};
+        if(view.ranks.empty()&&!view.latestClear)centered(BoardCenterX,330,"Clear STAGE 3 to set a record.",0,.90f,.90f,.84f);
         for(size_t i=0;i<view.ranks.size()&&i<10;++i) {
             const auto& row=view.ranks[i];
-            text(BoardCenterX-281,315+float(i)*30,std::to_string(i+1)+". "+number(row.score)+"  S"+std::to_string(row.stage)+"  "+row.clearedAt,0,.94f,.94f,.88f);
+            const Color color=view.latestClear&&int(i)==view.latestClearRank?highlight:Color{.94f,.94f,.88f};
+            text(BoardCenterX-281,315+float(i)*30,std::to_string(i+1)+". "+number(row.score)+"  S"+std::to_string(row.stage)+"  "+row.clearedAt,0,color.r,color.g,color.b);
+        }
+        if(view.latestClear&&view.latestClearRank<0) {
+            const auto& row=*view.latestClear;
+            text(BoardCenterX-281,641,"MY SCORE "+number(row.score)+"  S3  "+row.clearedAt,0,highlight.r,highlight.g,highlight.b);
         }
         centered(BoardCenterX,691,"PRESS ENTER TO EXIT",0,.88f,.87f,.38f);return;
     }

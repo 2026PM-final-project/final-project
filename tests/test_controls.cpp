@@ -93,12 +93,20 @@ int main() {
         tap(app,'M');require(app.view.muted);tap(app,'N');require(!app.view.muted);
         tap(app,VK_ESCAPE);require(app.view.menu&&app.game.stage==1&&app.game.score==0);
     });
-    test("C06 Space advances to STAGE 2 ready screen with upgrades retained",[]{
-        Application app;arena(app);app.game.players[0].range=2;app.game.lives=2;app.game.score=321;
-        app.game.phase=Phase::StageClear;tap(app,VK_SPACE);
-        require(app.game.stage==2&&app.view.readyTime>0&&app.game.players[0].range==2);
-        require(app.game.score==321&&app.game.lives==2&&app.game.bombs.empty());
-        tap(app,VK_RETURN);require(app.view.readyTime==0&&app.game.bombs.empty());
+    test("C06 Space and Enter advance stages with all upgrades and item badges reset",[]{
+        Application app;arena(app);app.game.lives=2;app.game.score=321;
+        for(int stage=2;stage<=3;++stage) {
+            auto& player=app.game.players[0];player.range=4;player.capacity=3;player.speedLevel=2;
+            player.fireItemsCollected=3;player.bombItemsCollected=2;player.speedItemsCollected=2;
+            player.selected=BombKind::Remote;
+            app.game.phase=Phase::StageClear;tap(app,stage==2?VK_SPACE:VK_RETURN);
+            require(app.game.stage==stage&&app.view.readyTime>0);
+            require(player.range==1&&player.capacity==1&&player.speedLevel==0);
+            require(player.fireItemsCollected==0&&player.bombItemsCollected==0&&player.speedItemsCollected==0);
+            require(player.selected==BombKind::Normal);
+            require(app.game.score==321&&app.game.lives==2&&app.game.bombs.empty());
+            tap(app,VK_RETURN);require(app.view.readyTime==0&&app.game.bombs.empty());
+        }
     });
     test("C07 Space after game over resets lives and range for the new stage-one run",[]{
         Application app;arena(app);app.game.phase=Phase::GameOver;app.game.lives=0;
@@ -200,12 +208,21 @@ int main() {
         app.game.score=2500;clearFinalStage();
         auto rows=readScores(file);require(app.recorded&&rows.size()==1&&rows[0].score==4100);
         require(rows[0].stage==3&&rows[0].clearedAt.size()==19&&app.view.ranks.size()==1);
+        require(app.view.ranking&&!app.view.menu&&!app.view.help&&app.view.readyTime==0);
+        require(app.game.stage==3&&app.game.phase==Phase::Victory&&app.game.score==4100);
+        require(app.view.latestClear&&app.view.latestClear->score==4100&&app.view.latestClearRank==0);
+        tap(app,VK_SPACE);tap(app,VK_ESCAPE);
+        require(app.view.ranking&&app.game.stage==3&&app.game.score==4100);
+        tap(app,VK_RETURN);
+        require(!app.view.ranking&&app.game.stage==3&&app.game.phase==Phase::Victory);
         const auto timestamp=rows[0].clearedAt;
         {std::ifstream in(file);std::string line;std::getline(in,line);require(line=="4100\t3\t1\t"+timestamp);}
         app.game.score=9999;app.record();rows=readScores(file);
         require(rows.size()==1&&rows[0].score==4100&&rows[0].clearedAt==timestamp);
-        app.start();clearFinalStage();rows=readScores(file);
+        app.start();require(!app.view.latestClear&&app.view.latestClearRank==-1);
+        clearFinalStage();rows=readScores(file);
         require(rows.size()==2&&rows[0].score==4100&&rows[1].score==1600);
+        require(app.view.ranking&&app.view.latestClearRank==1&&app.game.stage==3);
         std::filesystem::remove(file);std::filesystem::remove(directory);
     });
     test("C15 home ranking exits only with Enter and N M set sound explicitly",[]{
@@ -244,6 +261,35 @@ int main() {
                 tap(app,VK_SPACE);require(app.game.bombs.size()==1);
             }
         }
+    });
+    test("C17 only this clear is selected among ties and outside the top ten",[]{
+        Application app;arena(app);
+        auto directory=std::filesystem::current_path()/("ranking-highlight-"+
+            std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())+".tmp");
+        require(std::filesystem::create_directory(directory));app.directory=directory;
+        auto file=directory/"scores.tsv";
+        require(saveScore(file,{8000,3,1,"2026-11-30 12:00:00"}));
+        for(int i=0;i<2;++i)require(saveScore(file,{5000,3,1,"2026-11-30 12:00:00"}));
+        app.game.stage=3;app.game.phase=Phase::Victory;app.game.score=5000;app.record();
+        require(app.view.ranking&&app.view.latestClearRank==3&&app.view.ranks.size()==4);
+        require(app.view.latestClear&&app.view.ranks[3].clearedAt==app.view.latestClear->clearedAt);
+        {std::ofstream out(file);for(int i=0;i<10;++i)out<<"5000\t3\t1\t2026-11-30 12:00:00\n";}
+        app.start();app.game.stage=3;app.game.phase=Phase::Victory;app.game.score=5000;app.record();
+        require(app.view.ranking&&app.view.ranks.size()==10&&app.view.latestClearRank==-1);
+        require(app.view.latestClear&&app.view.latestClear->score==5000&&app.game.stage==3);
+        std::filesystem::remove(file);std::filesystem::remove(directory);
+    });
+    test("C18 save failure still opens final scores without resetting the completed game",[]{
+        Application app;arena(app);
+        app.directory=std::filesystem::current_path()/("ranking-unwritable-"+
+            std::to_string(std::chrono::steady_clock::now().time_since_epoch().count())+".tmp");
+        app.game.stage=3;app.game.phase=Phase::Victory;app.game.score=4321;
+        app.view.help=true;app.view.readyTime=1.2f;app.pressed[VK_SPACE]=true;
+        app.record();require(app.recorded&&app.view.ranking&&!app.view.help&&app.view.readyTime==0);
+        require(app.view.latestClear&&app.view.latestClear->score==4321&&app.view.latestClearRank==-1);
+        require(app.view.ranks.empty()&&!app.game.notice.empty()&&!std::filesystem::exists(app.directory));
+        frame(app);tap(app,VK_RETURN);
+        require(!app.view.ranking&&app.game.stage==3&&app.game.phase==Phase::Victory&&app.game.score==4321);
     });
     std::cout<<passed<<" controls passed, "<<failed<<" failed\n";
     return failed?1:0;

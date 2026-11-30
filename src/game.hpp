@@ -94,7 +94,7 @@ public:
     Game();
     explicit Game(unsigned seed);
     void newGame();
-    void loadStage(int number, bool keepAbilities = true);
+    void loadStage(int number);
     void loadScene(Scene scene);
     void nextStage();
     void update(float dt, const Input& input = {});

@@ -51,9 +51,14 @@ std::vector<RankEntry> readScores(const std::filesystem::path& path) {
 }
 
 // [02] Write-then-replace: a failed write does not truncate the old scoreboard.
-bool saveScore(const std::filesystem::path& path,RankEntry entry) {
+bool saveScore(const std::filesystem::path& path,RankEntry entry,int* newRankIndex) {
+    if(newRankIndex)*newRankIndex=-1;
     if(!valid(entry))return false;
-    auto rows=readScores(path);rows.push_back(entry);sortScores(rows);
+    auto rows=readScores(path);
+    const int position=int(std::count_if(rows.begin(),rows.end(),[&](const RankEntry& row) {
+        return row.score>=entry.score;
+    }));
+    rows.push_back(entry);sortScores(rows);
     auto temporary=path;temporary += ".tmp";
     {
         std::ofstream out(temporary,std::ios::trunc);
@@ -62,10 +67,12 @@ bool saveScore(const std::filesystem::path& path,RankEntry entry) {
         out.flush();if(!out)return false;
     }
 #ifdef _WIN32
-    return MoveFileExW(temporary.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)!=0;
+    const bool saved=MoveFileExW(temporary.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING|MOVEFILE_WRITE_THROUGH)!=0;
 #else
-    std::error_code error;std::filesystem::rename(temporary,path,error);return !error;
+    std::error_code error;std::filesystem::rename(temporary,path,error);const bool saved=!error;
 #endif
+    if(saved&&newRankIndex&&position<10)*newRankIndex=position;
+    return saved;
 }
 std::string localTimestamp() {
     std::time_t now=std::time(nullptr);std::tm tm{};

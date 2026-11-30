@@ -56,7 +56,7 @@ ctest --test-dir build-vs -C Release --output-on-failure
 |---|---|
 | Space / 1 | 홈에서 1인 게임 시작 |
 | Space / Enter | STAGE 준비 화면 즉시 시작, 스테이지 완료 후 다음 단계 |
-| Space | 게임오버·최종 승리 후 새 게임 |
+| Space | 게임오버·최종 승리 후 새 게임. 랭킹이 열려 있으면 먼저 Enter로 닫기 |
 | H / F1 | 도움말. 게임 시간 정지 |
 | R | 저장된 랭킹 열기. 게임 시간 정지 |
 | Enter | 랭킹 화면에서 이전 화면으로 돌아가기 |
@@ -77,7 +77,7 @@ ctest --test-dir build-vs -C Release --output-on-failure
 
 게임에는 서로 다른 난수 시드로 만든 **15개 맵 레이아웃**이 있습니다. 새 캠페인은 시드로 맵 순서를 섞어 골라오며, 한 캠페인의 세 Stage는 서로 다른 레이아웃을 사용합니다. 내부 Hard block, Soft block, 출구, 숨은 아이템 좌표도 맵별로 달라집니다. 시작 구역과 Fire/Bomb/Speed 아이템 각 2개는 보장하고, 출구까지 걸어갈 수 있는 통로를 냅니다. 화면에 표시된 MAP 번호와 시드로 같은 레이아웃을 재현할 수 있습니다.
 
-하단의 **F/B/S 배지 숫자는 능력치가 아니라 획득한 Fire/Bomb/Speed 아이템 개수**입니다. 새 게임은 모두 0개로 시작하고 해당 아이템을 주울 때마다 1씩 증가합니다. 개수는 스테이지가 바뀌어도 유지되고 새 게임을 시작하면 초기화됩니다.
+하단의 **F/B/S 배지 숫자는 능력치가 아니라 해당 스테이지에서 획득한 Fire/Bomb/Speed 아이템 개수**입니다. 아이템을 주울 때마다 1씩 증가하며, 다음 스테이지나 새 게임을 시작하면 모두 0으로 초기화됩니다. 화력은 1, 폭탄 용량은 1, 이동 속도는 3칸/초로 돌아갑니다. 누적 점수와 남은 목숨은 다음 스테이지에도 유지합니다.
 
 ## 3. 명세·채점 기준 구현표
 
@@ -119,7 +119,7 @@ ctest --test-dir build-vs -C Release --output-on-failure
 | Advanced: Chaser | 보라색 적. BFS 최단 거리 ≤8일 때 추격. F2로 실제 경로 확인 |
 | Advanced: Items | Fire=획득할 때마다 범위 +1, Bomb=용량 +1, Speed=레벨 +1·이동속도 +0.45칸/초. 기본 속도 3칸/초 |
 | Sound | 합성 배경 음악, 설치·폭발·획득·피격·적 사망·클리어 효과음. M으로 켜기/끄기 |
-| Stages / level | 3개 스테이지. 지형 색상·벽 배치·적 구성 변화. 다음 스테이지에 능력·점수·남은 목숨 유지 |
+| Stages / level | 3개 스테이지. 지형 색상·벽 배치·적 구성 변화. 다음 스테이지에 점수·남은 목숨 유지, 아이템 효과·획득 횟수 초기화 |
 | Score board / ranking | 일반 캠페인의 STAGE 3 최종 클리어만 1회 기록. 점수 내림차순 상위 10개와 완료 날짜·시각(24시간제, 초 단위) 표시. 재실행 후 유지 |
 | Special bombs | 관통 폭탄: 부서지는 벽 관통, 단단한 벽은 차단. 원격 폭탄: 자동 타이머 없이 수동 기폭, 화염에는 즉시 연쇄폭발 |
 | Multiple players | 이번 요청에 따라 삭제. 1인 전용 |
@@ -140,6 +140,8 @@ ctest --test-dir build-vs -C Release --output-on-failure
 점수는 벽 파괴 +10, 아이템 +50, 일반·추격 적 +200입니다. 모든 적은 화염에 한 번 닿으면 쓰러집니다. 클리어 보너스는 `1000 + max(0, 600 - floor(스테이지 경과 초) × 2)`입니다. 1인 일반 캠페인의 STAGE 3을 모두 클리어했을 때만 최종 점수와 완료 시각(`YYYY-MM-DD HH:mm:ss`)을 기록합니다. 게임오버와 날짜만 있는 기존 기록은 랭킹에서 제외합니다.
 
 실행 파일 옆 `scores.tsv`에 저장합니다(예: `build/scores.tsv`). 형식이 잘못된 줄은 무시하고, 임시 파일에 기록을 완료한 뒤 기존 파일을 교체합니다. F3으로 여는 기능별 연습 장면은 랭킹에 기록하지 않습니다.
+
+최종 클리어 직후에는 STAGE 3과 최종 점수를 유지한 채 `HIGH SCORES`를 바로 엽니다. 이번 클리어 기록 하나만 옅은 주황색으로 깜빡이며, 동점인 이전 기록은 강조하지 않습니다. 10위 밖이면 이번 점수를 목록 아래에 별도로 표시합니다. Enter로 랭킹을 닫아도 STAGE 3 결과가 유지되며 Space로 새 게임을 시작할 수 있습니다.
 
 점수 계산 예시, 시간 보너스, 동점 처리와 저장 형식은 [랭킹 기능 및 점수 계산 방식](docs/RANKING_AND_SCORING.md)에 정리했습니다.
 
@@ -257,13 +259,13 @@ BFS 자체의 방문 노드·간선 수와 공간 복잡도는 **O(W×H)**입니
 | [src/game.cpp](src/game.cpp#L504) / [09] | L504~538 | 고정 틱 갱신 순서, 아이템 등장 애니메이션·타이머·도화선·정지, 이벤트 수거 |
 | [src/game.cpp](src/game.cpp#L539) / [10] | L539~558 | F2 표시용 전체 8칸 BFS 거리 지도 |
 | [src/main.cpp](src/main.cpp) / 공통 선언 | L1~15 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
-| [src/main.cpp](src/main.cpp#L16) / [01] | L16~77 | 앱 소유권, 홈·STAGE 준비·Space 시작/진행, H/R/N와 기존 별칭·시연·캡처 명령 |
-| [src/main.cpp](src/main.cpp#L78) / [02] | L78~107 | 방향키 전용 1인 입력, 수정된 방향 버퍼 재사용, 기록 저장 조건 |
-| [src/main.cpp](src/main.cpp#L108) / [03] | L108~147 | Win32 창 메시지, 키 반복 입력 방지, 포커스 상실 처리 |
-| [src/main.cpp](src/main.cpp#L148) / [04] | L148~223 | 창 생성·OpenGL/오디오 초기화, 120Hz accumulator, 60FPS 제한, 자원 해제 |
+| [src/main.cpp](src/main.cpp#L16) / [01] | L16~79 | 앱 소유권, 홈·단계 진행·새 게임, 도움말·R/Enter 랭킹·N/M 사운드·시연·캡처 명령 |
+| [src/main.cpp](src/main.cpp#L80) / [02] | L80~113 | 방향키 전용 1인 입력, 방향 버퍼, 최종 클리어 저장·자동 랭킹·이번 기록 선택 |
+| [src/main.cpp](src/main.cpp#L114) / [03] | L114~153 | Win32 창 메시지, 키 반복 입력 방지, 포커스 상실 처리 |
+| [src/main.cpp](src/main.cpp#L154) / [04] | L154~242 | 창 생성·OpenGL/오디오 초기화, 검증용 캡처, 120Hz accumulator, 60FPS 제한, 자원 해제 |
 | [src/movement.hpp](src/movement.hpp) / 공통 선언 | L1~4 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
 | [src/movement.hpp](src/movement.hpp#L5) / [01] | L5~17 | 렌더 프레임의 새 키 입력을 첫 물리 틱에서만 소비, 유지 입력·칸 중심 방향 버퍼 처리 |
-| [src/renderer.hpp](src/renderer.hpp) | L1~50 | 렌더러 API, 화면 상태·핸들·텍스처·폰트 선언 |
+| [src/renderer.hpp](src/renderer.hpp) | L1~54 | 렌더러 API, 화면 상태·핸들·텍스처·폰트 선언 |
 | [src/viewport.hpp](src/viewport.hpp) / 공통 선언 | L1~6 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
 | [src/viewport.hpp](src/viewport.hpp#L7) / [01] | L7~25 | 1280×900 가상 캔버스 비율을 유지하는 중앙 뷰포트와 여백 계산 |
 | [src/renderer.cpp](src/renderer.cpp) / 공통 선언 | L1~6 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
@@ -276,29 +278,29 @@ BFS 자체의 방문 노드·간선 수와 공간 복잡도는 **O(W×H)**입니
 | [src/retro.cpp](src/retro.cpp#L105) / [02] | L105~172 | 연속 실수 좌표를 따르는 일반·추격 적과 플레이어, 아이템 팝업, 화염, 출구, F2 8칸 탐색 영역·최단 경로 |
 | [src/retro.cpp](src/retro.cpp#L173) / [03] | L173~204 | 왼쪽 HIGH SCORE·가운데 MY SCORE·오른쪽 STAGE 헤더, 중앙 게임판 테두리, 목숨·F/B/S 배지 |
 | [src/retro.cpp](src/retro.cpp#L205) / [04] | L205~251 | 타이틀 로고·미리보기 맵·시작 안내의 홈 화면 |
-| [src/retro.cpp](src/retro.cpp#L252) / [05] | L252~304 | 중앙 STAGE # 준비 화면, 도움말·랭킹·클리어·재시작 오버레이 |
+| [src/retro.cpp](src/retro.cpp#L252) / [05] | L252~311 | 중앙 STAGE # 준비 화면, 도움말·랭킹·클리어·재시작 오버레이 |
 | [src/audio.hpp](src/audio.hpp) / 공통 선언 | L1~7 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
 | [src/audio.hpp](src/audio.hpp#L8) / [01] | L8~23 | 별도 스레드·원자 플래그·mutex 이벤트 큐를 가진 오디오 인터페이스 |
 | [src/audio.cpp](src/audio.cpp) / 공통 선언 | L1~15 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
 | [src/audio.cpp](src/audio.cpp#L16) / [01] | L16~26 | 스레드 시작·종료, 음소거, 게임 이벤트를 사운드 큐로 전달 |
 | [src/audio.cpp](src/audio.cpp#L27) / [02] | L27~82 | waveOut 3중 버퍼, 배경 선율, 이벤트별 주파수·노이즈·감쇠 포락선 믹싱 |
 | [src/scores.hpp](src/scores.hpp) / 공통 선언 | L1~5 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
-| [src/scores.hpp](src/scores.hpp#L6) / [01] | L6~11 | 최종 클리어 기록 데이터와 읽기·저장·완료 시각 함수 선언 |
+| [src/scores.hpp](src/scores.hpp#L6) / [01] | L6~12 | 최종 클리어 기록 데이터와 읽기·저장·완료 시각 함수 선언 |
 | [src/scores.cpp](src/scores.cpp) / 공통 선언 | L1~17 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
 | [src/scores.cpp](src/scores.cpp#L18) / [01] | L18~52 | STAGE 3 완료·24시간제 시각 검증, 구형 기록 제외, 상위 10개 정렬·읽기 |
-| [src/scores.cpp](src/scores.cpp#L53) / [02] | L53~79 | 임시 파일 완성 후 교체, 기존 파일 보존, 로컬 완료 시각 생성(초 단위) |
+| [src/scores.cpp](src/scores.cpp#L53) / [02] | L53~86 | 임시 파일 완성 후 교체, 기존 파일 보존, 동점·10위 경계를 반영한 신규 기록 위치 반환, 로컬 완료 시각 생성 |
 | [tests/test_game.cpp](tests/test_game.cpp) / 공통 선언 | L1~13 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
 | [tests/test_game.cpp](tests/test_game.cpp#L14) / [01] | L14~49 | 테스트 하네스·실패 집계·독립 빈 맵·시간 진행 도우미 |
 | [tests/test_game.cpp](tests/test_game.cpp#L50) / [02] | L50~139 | T01~17: 시작·이동·설치·폭발·연쇄반응 |
 | [tests/test_game.cpp](tests/test_game.cpp#L140) / [03] | L140~222 | T18~36: 적 이동·8칸 BFS 경계·피격·목숨·숨은 출구·승리 |
-| [tests/test_game.cpp](tests/test_game.cpp#L223) / [04] | L223~395 | T37~58: 아이템·단계·특수 폭탄·1인 고정·캠페인/연습 적 구성·한 번 피격·중복 점수 방지·속도 유지·정지·랭킹·장시간 검증 |
-| [tests/test_game.cpp](tests/test_game.cpp#L396) / [05] | L396~453 | T59~62: 여러 물리 틱의 짧은 입력 중복 방지, 연속 이동·방향 전환·연속 탭 입력 회귀 |
-| [tests/test_game.cpp](tests/test_game.cpp#L454) / [06] | L454~529 | T63~73: 직진 적·BFS, Fire 획득별 범위 증가, 탐색 영역·팝업 시간, 부서진 칸 화염·연쇄폭발 아이템 보호·화염 접촉 |
-| [tests/test_game.cpp](tests/test_game.cpp#L530) / [07] | L530~552 | T74~76: 여러 폭탄 연속 통과, 이동 중 나타난 폭탄 통과, 재진입 후 폭발 피해 |
-| [tests/test_game.cpp](tests/test_game.cpp#L553) / [08] | L553~592 | T77~79: 구형·미완료 기록 제외, 24시간제 완료 시각 저장·검증, 동점 순서 유지 |
+| [tests/test_game.cpp](tests/test_game.cpp#L223) / [04] | L223~403 | T37~58: 아이템·단계별 초기화·특수 폭탄·1인 고정·캠페인/연습 적 구성·한 번 피격·중복 점수 방지·속도 유지·정지·랭킹·장시간 검증 |
+| [tests/test_game.cpp](tests/test_game.cpp#L404) / [05] | L404~461 | T59~62: 여러 물리 틱의 짧은 입력 중복 방지, 연속 이동·방향 전환·연속 탭 입력 회귀 |
+| [tests/test_game.cpp](tests/test_game.cpp#L462) / [06] | L462~537 | T63~73: 직진 적·BFS, Fire 획득별 범위 증가, 탐색 영역·팝업 시간, 부서진 칸 화염·연쇄폭발 아이템 보호·화염 접촉 |
+| [tests/test_game.cpp](tests/test_game.cpp#L538) / [07] | L538~560 | T74~76: 여러 폭탄 연속 통과, 이동 중 나타난 폭탄 통과, 재진입 후 폭발 피해 |
+| [tests/test_game.cpp](tests/test_game.cpp#L561) / [08] | L561~616 | T77~80: 구형·미완료 기록 제외, 24시간제 시각, 동점 순서, 동일 기록·10위 경계의 신규 기록 위치 |
 | [tests/test_controls.cpp](tests/test_controls.cpp) / 공통 선언 | L1~8 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
 | [tests/test_controls.cpp](tests/test_controls.cpp#L9) / [01] | L9~38 | 실제 main.cpp 키 메시지 핸들러를 데스크톱 입력 주입 없이 호출하는 테스트 하네스 |
-| [tests/test_controls.cpp](tests/test_controls.cpp#L39) / [02] | L39~250 | C01~C16: 홈·STAGE 시작, 방향키 이동·WASD/2인 입력 제거, 도움말·R 열기·Enter 복귀·N 켜기·M 끄기, 단계·재시작·원격 폭탄·폭탄 칸 재진입·V 키 무동작·창 비율·최종 클리어 전용 랭킹·복귀 입력 소비 |
+| [tests/test_controls.cpp](tests/test_controls.cpp#L39) / [02] | L39~296 | C01~C18: 홈·단계·방향키·1인 입력, 도움말·R/Enter 랭킹·N/M 사운드, 아이템 초기화·재시작·폭탄·창 비율, 최종 클리어 자동 랭킹·이번 기록 선택·10위 밖·저장 실패·복귀 입력 소비 |
 | [CMakeLists.txt](CMakeLists.txt) | L1~33 | 코어·게임·테스트 빌드 대상, 시스템 라이브러리, CTest 등록 |
 | [build.ps1](build.ps1) | L1~20 | GCC 탐색 → 규칙 테스트 빌드·실행 → GUI 정적 링크 |
 | [Run Demo.cmd](Run Demo.cmd) | L1~4 | 소스에 맞는 실행 파일을 찾는 run.ps1 호출 |
@@ -398,8 +400,8 @@ final_project/
     audio.hpp / .cpp         PCM 배경 음악·효과음
     scores.hpp / .cpp        로컬 랭킹 읽기·정렬·원자적 교체
     main.cpp                 창·입력·고정 틱·전체 수명 관리
-  tests/test_game.cpp         82개 게임 규칙·회귀 테스트
-  tests/test_controls.cpp     16개 Win32 입력·화면 전환 테스트
+  tests/test_game.cpp         83개 게임 규칙·회귀 테스트
+  tests/test_controls.cpp     18개 Win32 입력·화면 전환 테스트
   scripts/update_code_map.py  README 줄 번호 자동 갱신
   scripts/package.py          배포 ZIP·SHA256 생성 및 무결성 검사
   docs/DEMO_GUIDE.md          발표용 시연 순서

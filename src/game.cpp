@@ -190,16 +190,16 @@ void Game::newGame() {
     score = 0; lives = 3; elapsed = 0; nextBombId = 1; blastSequence = waveSequence = 0;
     players.fill(Player{});
     events.clear();
-    loadStage(1, false);
+    loadStage(1);
 }
-void Game::loadStage(int number, bool keepAbilities) {
+void Game::loadStage(int number) {
     stage = std::clamp(number, 1, 3);
     stageElapsed = 0; exitRevealed = false; phase = Phase::Playing;
     bombs.clear(); flames.clear(); items.clear(); enemies.clear();
     mapVariant=stageMapVariants[stage-1]+1;
     mapSeed=stageMapSeeds[stage-1];
     buildArena(mapSeed);
-    if (!keepAbilities) for (auto& p : players) {
+    for (auto& p : players) {
         p.range = 1; p.capacity = 1; p.speedLevel = 0; p.selected = BombKind::Normal;
         p.fireItemsCollected = p.bombItemsCollected = p.speedItemsCollected = 0;
     }

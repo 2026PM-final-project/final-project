@@ -241,10 +241,18 @@ int main() {
         auto g=empty();g.players[0].capacity=2;g.placeBomb(0);at(g.players[0],{3,1});
         require(g.placeBomb(0));at(g.players[0],{5,1});require(!g.placeBomb(0));
     });
-    test("41 stages preserve abilities, score and lives",[]{
-        Game g;g.players[0].range=4;g.score=700;g.lives=2;g.phase=Phase::StageClear;
-        g.nextStage();require(g.stage==2&&g.players[0].range==4&&g.score==700&&g.lives==2);
-        require(g.aliveEnemies()==3&&g.phase==Phase::Playing);
+    test("41 stage changes reset every item upgrade but preserve score and lives",[]{
+        Game g;g.score=700;g.lives=2;
+        for(int stage=2;stage<=3;++stage) {
+            auto& player=g.players[0];player.range=4;player.capacity=3;player.speedLevel=2;
+            player.fireItemsCollected=3;player.bombItemsCollected=2;player.speedItemsCollected=2;
+            player.selected=BombKind::Remote;g.phase=Phase::StageClear;
+            g.nextStage();require(g.stage==stage&&g.score==700&&g.lives==2);
+            require(player.range==1&&player.capacity==1&&player.speedLevel==0&&near(player.speed(),3));
+            require(player.fireItemsCollected==0&&player.bombItemsCollected==0&&player.speedItemsCollected==0);
+            require(player.selected==BombKind::Normal&&g.phase==Phase::Playing);
+            require(g.bombs.empty()&&g.flames.empty()&&g.items.empty());
+        }
     });
     test("42 third stage open exit wins entire campaign",[]{
         auto g=empty();g.stage=3;g.exitRevealed=true;at(g.players[0],g.exit);g.resolveContacts();
@@ -585,6 +593,22 @@ int main() {
         require(saveScore(path,{4500,3,1,"2026-11-26 12:34:56"}));
         auto rows=readScores(path);require(rows.size()==3&&rows[0].score==4500);
         require(rows[1].clearedAt=="2026-11-26 23:59:59"&&rows[2].clearedAt=="2026-11-26 00:00:00");
+        std::filesystem::remove(path);
+    });
+    test("80 saved rank identifies only the new entry even for identical ties at the cutoff",[]{
+        auto path=std::filesystem::current_path()/"ranking-position-test.tmp";
+        RankEntry entry{5000,3,1,"2026-11-30 23:59:59"};int position=42;
+        for(int i=0;i<10;++i) {
+            require(saveScore(path,entry,&position));require(position==i);
+        }
+        require(saveScore(path,entry,&position)&&position==-1);
+        require(readScores(path).size()==10);
+        require(saveScore(path,{6000,3,1,entry.clearedAt},&position)&&position==0);
+        require(saveScore(path,entry,&position)&&position==-1);
+        require(saveScore(path,{5500,3,1,entry.clearedAt},&position)&&position==1);
+        position=42;
+        require(!saveScore(path,{7000,2,1,entry.clearedAt},&position)&&position==-1);
+        auto rows=readScores(path);require(rows.size()==10&&rows[0].score==6000&&rows[1].score==5500);
         std::filesystem::remove(path);
     });
     std::cout<<"\n"<<passed<<" passed, "<<failed<<" failed\n";

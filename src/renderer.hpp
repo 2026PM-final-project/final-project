@@ -10,6 +10,7 @@
 #include "game.hpp"
 #include "scores.hpp"
 #include "viewport.hpp"
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -20,6 +21,9 @@ struct View {
     int scene = -1;
     float time = 0;
     std::vector<RankEntry> ranks;
+    std::optional<RankEntry> latestClear;
+    int latestClearRank = -1;
+    float clearHighlightStarted = 0.f;
 };
 class Renderer {
 public:
