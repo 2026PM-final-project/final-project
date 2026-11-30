@@ -58,14 +58,15 @@ ctest --test-dir build-vs -C Release --output-on-failure
 | Space / Enter | STAGE 준비 화면 즉시 시작, 스테이지 완료 후 다음 단계 |
 | Space | 게임오버·최종 승리 후 새 게임 |
 | H / F1 | 도움말. 게임 시간 정지 |
-| R / Tab | 저장된 랭킹. 게임 시간 정지 |
-| N / M | 배경 음악·효과음 음소거 / 복구 |
+| R | 저장된 랭킹 열기. 게임 시간 정지 |
+| Enter | 랭킹 화면에서 이전 화면으로 돌아가기 |
+| N / M | 배경 음악·효과음 켜기 / 끄기 |
 | P | 일시정지 / 재개 |
 | F2 | 추격 적의 8칸 BFS 탐색 영역·거리 0~8·노란 최단 경로 |
 | F3 | 6개 기능별 연습 장면 순환 |
 | F4 | 처음부터 새 캠페인. 능력·목숨·점수 초기화 |
 | F5 | 실제 화면을 실행 파일 옆 `capture.bmp`로 저장 |
-| Esc | 도움말·랭킹 닫기. 게임에서는 홈으로 이동 |
+| Esc | 도움말 닫기. 게임에서는 홈으로 이동. 랭킹은 Enter로 닫기 |
 | Alt+F4 / 창 닫기 | 프로그램 종료 |
 
 다른 창으로 포커스가 이동하면 입력을 비우고 진행 중인 게임을 일시정지합니다. 1인 전용이며 WASD와 2인용 시작·이동·폭탄 조작은 제거했습니다. 목숨은 3개로 시작합니다. 기존 연속 이동과 짧은 입력의 한 칸 이동은 유지합니다.
@@ -257,10 +258,10 @@ BFS 자체의 방문 노드·간선 수와 공간 복잡도는 **O(W×H)**입니
 | [src/game.cpp](src/game.cpp#L509) / [09] | L509~543 | 고정 틱 갱신 순서, 아이템 등장 애니메이션·타이머·도화선·정지, 이벤트 수거 |
 | [src/game.cpp](src/game.cpp#L544) / [10] | L544~563 | F2 표시용 전체 8칸 BFS 거리 지도 |
 | [src/main.cpp](src/main.cpp) / 공통 선언 | L1~15 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
-| [src/main.cpp](src/main.cpp#L16) / [01] | L16~70 | 앱 소유권, 홈·STAGE 준비·Space 시작/진행, H/R/N와 기존 별칭·시연·캡처 명령 |
-| [src/main.cpp](src/main.cpp#L71) / [02] | L71~100 | 방향키 전용 1인 입력, 수정된 방향 버퍼 재사용, 기록 저장 조건 |
-| [src/main.cpp](src/main.cpp#L101) / [03] | L101~140 | Win32 창 메시지, 키 반복 입력 방지, 포커스 상실 처리 |
-| [src/main.cpp](src/main.cpp#L141) / [04] | L141~215 | 창 생성·OpenGL/오디오 초기화, 120Hz accumulator, 60FPS 제한, 자원 해제 |
+| [src/main.cpp](src/main.cpp#L16) / [01] | L16~77 | 앱 소유권, 홈·STAGE 준비·Space 시작/진행, H/R/N와 기존 별칭·시연·캡처 명령 |
+| [src/main.cpp](src/main.cpp#L78) / [02] | L78~107 | 방향키 전용 1인 입력, 수정된 방향 버퍼 재사용, 기록 저장 조건 |
+| [src/main.cpp](src/main.cpp#L108) / [03] | L108~147 | Win32 창 메시지, 키 반복 입력 방지, 포커스 상실 처리 |
+| [src/main.cpp](src/main.cpp#L148) / [04] | L148~223 | 창 생성·OpenGL/오디오 초기화, 120Hz accumulator, 60FPS 제한, 자원 해제 |
 | [src/movement.hpp](src/movement.hpp) / 공통 선언 | L1~4 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
 | [src/movement.hpp](src/movement.hpp#L5) / [01] | L5~17 | 렌더 프레임의 새 키 입력을 첫 물리 틱에서만 소비, 유지 입력·칸 중심 방향 버퍼 처리 |
 | [src/renderer.hpp](src/renderer.hpp) | L1~50 | 렌더러 API, 화면 상태·핸들·텍스처·폰트 선언 |
@@ -275,8 +276,8 @@ BFS 자체의 방문 노드·간선 수와 공간 복잡도는 **O(W×H)**입니
 | [src/retro.cpp](src/retro.cpp#L40) / [01] | L40~103 | 1122(4) 색상·입체 면·방향광·반사광을 64x64 RGBA 텍스처로 캐시, 글자 중앙 정렬 |
 | [src/retro.cpp](src/retro.cpp#L104) / [02] | L104~173 | 연속 실수 좌표를 따르는 구형 캐릭터, 아이템 팝업, 화염, 출구, F2 8칸 탐색 영역·최단 경로 |
 | [src/retro.cpp](src/retro.cpp#L174) / [03] | L174~224 | 1UP·HIGH SCORE·STAGE 헤더, 목숨·F/B/S 배지, 플레이어별 강화·적 구분 HUD |
-| [src/retro.cpp](src/retro.cpp#L225) / [04] | L225~270 | 타이틀 로고·미리보기 맵·시작 안내의 홈 화면 |
-| [src/retro.cpp](src/retro.cpp#L271) / [05] | L271~324 | STAGE # 준비 화면, 도움말·랭킹·클리어·재시작 오버레이 |
+| [src/retro.cpp](src/retro.cpp#L225) / [04] | L225~271 | 타이틀 로고·미리보기 맵·시작 안내의 홈 화면 |
+| [src/retro.cpp](src/retro.cpp#L272) / [05] | L272~325 | STAGE # 준비 화면, 도움말·랭킹·클리어·재시작 오버레이 |
 | [src/audio.hpp](src/audio.hpp) / 공통 선언 | L1~7 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
 | [src/audio.hpp](src/audio.hpp#L8) / [01] | L8~23 | 별도 스레드·원자 플래그·mutex 이벤트 큐를 가진 오디오 인터페이스 |
 | [src/audio.cpp](src/audio.cpp) / 공통 선언 | L1~15 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
@@ -298,7 +299,7 @@ BFS 자체의 방문 노드·간선 수와 공간 복잡도는 **O(W×H)**입니
 | [tests/test_game.cpp](tests/test_game.cpp#L532) / [08] | L532~571 | T77~79: 구형·미완료 기록 제외, 24시간제 완료 시각 저장·검증, 동점 순서 유지 |
 | [tests/test_controls.cpp](tests/test_controls.cpp) / 공통 선언 | L1~8 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
 | [tests/test_controls.cpp](tests/test_controls.cpp#L9) / [01] | L9~38 | 실제 main.cpp 키 메시지 핸들러를 데스크톱 입력 주입 없이 호출하는 테스트 하네스 |
-| [tests/test_controls.cpp](tests/test_controls.cpp#L39) / [02] | L39~210 | C01~C14: 홈·STAGE 시작, 방향키 4개·연속 이동·WASD/2인 입력 제거, H/R/N·별칭·다음 단계·재시작·원격 폭탄·폭탄 칸 재진입·V 키 무동작·창 비율 유지·최종 클리어 전용 랭킹 |
+| [tests/test_controls.cpp](tests/test_controls.cpp#L39) / [02] | L39~250 | C01~C16: 홈·STAGE 시작, 방향키 이동·WASD/2인 입력 제거, 도움말·R 열기·Enter 복귀·N 켜기·M 끄기, 단계·재시작·원격 폭탄·폭탄 칸 재진입·V 키 무동작·창 비율·최종 클리어 전용 랭킹·복귀 입력 소비 |
 | [CMakeLists.txt](CMakeLists.txt) | L1~33 | 코어·게임·테스트 빌드 대상, 시스템 라이브러리, CTest 등록 |
 | [build.ps1](build.ps1) | L1~20 | GCC 탐색 → 규칙 테스트 빌드·실행 → GUI 정적 링크 |
 | [Run Demo.cmd](Run Demo.cmd) | L1~4 | 소스에 맞는 실행 파일을 찾는 run.ps1 호출 |
@@ -360,7 +361,7 @@ BFS 자체의 방문 노드·간선 수와 공간 복잡도는 **O(W×H)**입니
 | `Renderer::retroBoard` | [src/retro.cpp:L105](src/retro.cpp#L105) |
 | `Renderer::retroHud` | [src/retro.cpp:L175](src/retro.cpp#L175) |
 | `Renderer::retroTitleScreen` | [src/retro.cpp:L226](src/retro.cpp#L226) |
-| `Renderer::retroOverlay` | [src/retro.cpp:L272](src/retro.cpp#L272) |
+| `Renderer::retroOverlay` | [src/retro.cpp:L273](src/retro.cpp#L273) |
 | `Audio::start` | [src/audio.cpp:L17](src/audio.cpp#L17) |
 | `Audio::play` | [src/audio.cpp:L23](src/audio.cpp#L23) |
 | `Audio::mute` | [src/audio.cpp:L24](src/audio.cpp#L24) |
@@ -399,7 +400,7 @@ final_project/
     scores.hpp / .cpp        로컬 랭킹 읽기·정렬·원자적 교체
     main.cpp                 창·입력·고정 틱·전체 수명 관리
   tests/test_game.cpp         82개 게임 규칙·회귀 테스트
-  tests/test_controls.cpp     14개 Win32 입력·화면 전환 테스트
+  tests/test_controls.cpp     16개 Win32 입력·화면 전환 테스트
   scripts/update_code_map.py  README 줄 번호 자동 갱신
   scripts/package.py          배포 ZIP·SHA256 생성 및 무결성 검사
   docs/DEMO_GUIDE.md          발표용 시연 순서

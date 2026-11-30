@@ -1,5 +1,14 @@
 # 검증 기록
 
+## 시작·랭킹 문구와 키 변경 (2026-11-30)
+
+- 시작 화면에 `USE ARROWS TO MOVE`, `PRESS SPACE BAR FOR A BOMB`, `PRESS R FOR RANKING`, `N/M: SOUND ON/OFF`를 표시한다.
+- 랭킹은 R로 열고 Enter로 닫는다. 하단 문구는 `PRESS ENTER TO EXIT`이며 R·Tab·Esc로 닫히지 않는다. Enter와 동시에 누른 Space도 복귀 후 게임 동작으로 전달하지 않는다.
+- N은 사운드 켜기, M은 끄기로 동작한다. 같은 키를 반복해도 지정한 상태를 유지한다.
+- `Clear enemies. Reveal the exit. Get out.` 기본 안내를 제거하고 스테이지 로드 시 이전 알림을 비운다.
+- GCC/CMake Release 빌드와 CTest 통과: 게임 규칙 82개, 실제 Win32 키 처리·화면 흐름 16개, 실패 0개. 홈·랭킹·게임 화면을 렌더러로 캡처해 문구와 배치를 확인했다.
+- Visual Studio x64 Debug 빌드 성공. 기존 게임 프로세스를 종료하고 `build-vs/Debug/BombermanDemo.exe`를 다시 실행해 `BOMBERMAN - 1122 UI/UX` 창이 응답하는 것을 확인했다.
+
 현재 버전은 [17:29 수정 메모](CHANGES_1729.md)의 **1인·방향키 전용**이다. 아래의 과거 2인/WASD 기록은 변경 전 검증 이력이다. 최신 결과는 마지막 절을 확인한다.
 
 검증일: 2026-10-28 (Asia/Seoul). Windows x64, GCC 15.2.0, C++17.

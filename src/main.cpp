@@ -31,21 +31,28 @@ struct Application {
     bool tap(int key) {return key>=0&&key<256&&pressed[key];}
     bool keyHeld(int key) const {return key>=0&&key<256&&held[key];}
     void commands() {
-        if(tap(VK_F1)||tap('H')) {view.help=!view.help;view.ranking=false;}
-        if(tap(VK_F2))view.paths=!view.paths;
-        if(tap('N')||tap('M')) {view.muted=!view.muted;audio.mute(view.muted);}
-        if(tap(VK_TAB)||tap('R')) {view.ranking=!view.ranking;view.help=false;}
-        if(tap(VK_ESCAPE)) {
-            if(view.help)view.help=false;
-            else if(view.ranking)view.ranking=false;
-            else {start();view.menu=true;view.readyTime=0;}
-            return;
-        }
+        if(tap('N')) {view.muted=false;audio.mute(false);}
+        if(tap('M')) {view.muted=true;audio.mute(true);}
         if(tap(VK_F5)) {
             bool ok=renderer.screenshot((directory/L"capture.bmp").wstring());
             game.notice=ok?"Saved capture.bmp beside the executable.":"Capture failed: check folder write permission.";
         }
-        if(view.help||view.ranking)return;
+        if(view.ranking) {
+            if(tap(VK_RETURN)) {
+                view.ranking=false;
+                pressed.fill(false);buffered.fill(Direction::None);
+            }
+            return;
+        }
+        if(tap(VK_F1)||tap('H'))view.help=!view.help;
+        if(tap(VK_F2))view.paths=!view.paths;
+        if(tap('R')) {view.ranking=true;view.help=false;return;}
+        if(tap(VK_ESCAPE)) {
+            if(view.help)view.help=false;
+            else {start();view.menu=true;view.readyTime=0;}
+            return;
+        }
+        if(view.help)return;
         if(view.menu) {
             if(tap('1')||tap(VK_SPACE)) {start();pressed[VK_SPACE]=false;}
         } else {
@@ -174,6 +181,7 @@ int WINAPI WinMain(HINSTANCE instance,HINSTANCE,LPSTR commandLine,int show) {
             app.game.explodeBombs({id});
         }
         if(capture=="help")app.view.help=true;
+        if(capture=="ranking")app.view.ranking=true;
         if(capture=="stage2") {app.start();app.game.loadStage(2);app.view.readyTime=0;}
         app.captureMode=true;
     } else app.audio.start();

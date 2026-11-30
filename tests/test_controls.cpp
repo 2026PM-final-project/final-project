@@ -36,7 +36,7 @@ static void arena(Application& app) {
     for(auto& player:app.game.players)player.invincible=1000;
 }
 
-// [02] Single-player home/stage flow, arrow-only movement and command aliases.
+// [02] Single-player home/stage flow, arrow movement and modal command handling.
 int main() {
     test("C01 Space starts STAGE 1 and skips ready without planting a bomb",[]{
         Application app;application=&app;
@@ -78,16 +78,19 @@ int main() {
         tap(app,VK_RETURN);tap(app,VK_CONTROL,LPARAM(1)<<24);tap(app,VK_SHIFT);
         require(app.game.bombs.empty()&&player.selected==BombKind::Normal&&app.game.players.size()==1);
     });
-    test("C05 H R N and legacy aliases preserve modal input semantics",[]{
+    test("C05 help ranking and sound commands follow their displayed keys",[]{
         Application app;arena(app);app.game.score=321;
         tap(app,'H');require(app.view.help&&app.frozen());
-        tap(app,'R');require(app.view.ranking&&!app.view.help);
-        tap(app,'H');require(app.view.help&&!app.view.ranking);
         down('H',LPARAM(1)<<30);frame(app);up('H');require(app.view.help,"OS key repeat toggled help");
+        tap(app,'R');require(app.view.ranking&&!app.view.help);
+        tap(app,'H');require(app.view.ranking&&!app.view.help);
+        tap(app,VK_RETURN);require(!app.view.ranking&&!app.view.help&&app.game.score==321);
+        tap(app,VK_F1);require(app.view.help);
         tap(app,VK_ESCAPE);require(!app.view.help&&!app.view.menu);
         tap(app,'R');require(app.view.ranking&&app.game.score==321);
-        tap(app,VK_TAB);require(!app.view.ranking);
-        tap(app,'N');require(app.view.muted);tap(app,'M');require(!app.view.muted);
+        tap(app,VK_TAB);require(app.view.ranking);
+        tap(app,VK_RETURN);require(!app.view.ranking);
+        tap(app,'M');require(app.view.muted);tap(app,'N');require(!app.view.muted);
         tap(app,VK_ESCAPE);require(app.view.menu&&app.game.stage==1&&app.game.score==0);
     });
     test("C06 Space advances to STAGE 2 ready screen with upgrades retained",[]{
@@ -204,6 +207,43 @@ int main() {
         app.start();clearFinalStage();rows=readScores(file);
         require(rows.size()==2&&rows[0].score==4100&&rows[1].score==1600);
         std::filesystem::remove(file);std::filesystem::remove(directory);
+    });
+    test("C15 home ranking exits only with Enter and N M set sound explicitly",[]{
+        Application app;application=&app;
+        tap(app,VK_TAB);require(app.view.menu&&!app.view.ranking);
+        tap(app,'R');require(app.view.menu&&app.view.ranking&&app.frozen());
+        const int keys[]={'R',VK_TAB,VK_ESCAPE,'H',VK_F1,VK_F2,VK_F3,VK_F4,VK_SPACE,VK_RIGHT};
+        for(int key:keys) {
+            tap(app,key);
+            require(app.view.menu&&app.view.ranking&&!app.view.help&&app.game.stage==1);
+            require(app.game.bombs.empty()&&closeTo(app.game.elapsed,0));
+        }
+        tap(app,'M');require(app.view.muted&&app.view.ranking);
+        tap(app,'M');require(app.view.muted&&app.view.ranking);
+        tap(app,'N');require(!app.view.muted&&app.view.ranking);
+        tap(app,'N');require(!app.view.muted&&app.view.ranking);
+        tap(app,VK_RETURN);
+        require(app.view.menu&&!app.view.ranking&&!app.view.help);
+        require(app.game.bombs.empty()&&closeTo(app.game.elapsed,0));
+    });
+    test("C16 closing ranking consumes Enter and simultaneous Space in every game phase",[]{
+        for(auto phase:{Phase::Playing,Phase::StageClear,Phase::Victory,Phase::Paused,Phase::GameOver})
+        for(float ready:{0.f,1.2f}) {
+            Application app;arena(app);app.game.phase=phase;app.game.score=321;
+            app.game.stage=phase==Phase::Victory?3:1;app.view.readyTime=ready;
+            const int stage=app.game.stage;
+            tap(app,'R');require(app.view.ranking);
+            down(VK_SPACE);down(VK_RETURN);frame(app);
+            up(VK_SPACE);up(VK_RETURN);frame(app);
+            require(!app.view.ranking&&!app.view.menu);
+            require(app.game.phase==phase&&app.game.stage==stage&&app.game.score==321);
+            require(closeTo(app.view.readyTime,ready)&&app.game.bombs.empty());
+            tap(app,VK_RETURN,LPARAM(1)<<30);
+            require(app.game.phase==phase&&app.game.stage==stage&&closeTo(app.view.readyTime,ready));
+            if(phase==Phase::Playing&&ready==0) {
+                tap(app,VK_SPACE);require(app.game.bombs.size()==1);
+            }
+        }
     });
     std::cout<<passed<<" controls passed, "<<failed<<" failed\n";
     return failed?1:0;
