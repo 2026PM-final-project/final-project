@@ -228,11 +228,11 @@ int WINAPI WinMain(HINSTANCE instance,HINSTANCE,LPSTR commandLine,int show) {
         // Never drop a quick key tap just because this render had no simulation step.
         if(stepped)app.pressed.fill(false);
         for(auto event:app.game.takeEvents())app.audio.play(event);
-        app.record();app.renderer.draw(app.game,app.view);
+        app.record();
         if(app.captureMode&&++captureFrames==4) {
-            exitCode=app.renderer.screenshot((app.directory/L"capture.bmp").wstring())?0:2;
+            exitCode=app.renderer.draw(app.game,app.view,(app.directory/L"capture.bmp").wstring())?0:2;
             app.running=false;
-        }
+        } else app.renderer.draw(app.game,app.view);
         std::this_thread::sleep_until(frameStart+std::chrono::microseconds(16667));
     }
     app.audio.stop();app.renderer.shutdown();DestroyWindow(window);application=nullptr;

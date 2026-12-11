@@ -19,7 +19,7 @@ void border(float x,float y,float w,float h,Color c) {
     glVertex2f(x,y);glVertex2f(x+w,y);glVertex2f(x+w,y+h);glVertex2f(x,y+h);glEnd();
 }
 void texture(GLuint id,float x,float y,float w,float h,Color tint=White) {
-    glEnable(GL_TEXTURE_2D);glBindTexture(GL_TEXTURE_2D,id);glColor3f(tint.r,tint.g,tint.b);
+    glBindTexture(GL_TEXTURE_2D,id);glEnable(GL_TEXTURE_2D);glColor3f(tint.r,tint.g,tint.b);
     glBegin(GL_QUADS);
     glTexCoord2f(0,0);glVertex2f(x,y);glTexCoord2f(1,0);glVertex2f(x+w,y);
     glTexCoord2f(1,1);glVertex2f(x+w,y+h);glTexCoord2f(0,1);glVertex2f(x,y+h);
@@ -107,6 +107,9 @@ void Renderer::retroBoard(const Game& game,const View& view) {
     for(int y=0;y<Height;++y)for(int x=0;x<Width;++x) {
         float px=BoardX+x*CellSize,py=BoardY+y*CellSize;
         texture(retroTextures[0],px,py,CellSize,CellSize,(x+y)%2?Color{.87f,.93f,.91f}:Color{1,1,1});
+    }
+    for(int y=0;y<Height;++y)for(int x=0;x<Width;++x) {
+        float px=BoardX+x*CellSize,py=BoardY+y*CellSize;
         auto tile=game.tile({x,y});
         if(tile!=bomber::Tile::Floor)texture(retroTextures[tile==bomber::Tile::Hard?1:2],px,py,CellSize,CellSize,{1,1,1});
     }
@@ -223,6 +226,9 @@ void Renderer::retroTitleScreen() {
         float px=left+x*tile,py=top+y*tile;
         Color tint=(x+y)%2?Color{.87f,.93f,.91f}:Color{1,1,1};
         texture(retroTextures[0],px,py,tile,tile,tint);
+    }
+    for(int y=0;y<rows;++y)for(int x=0;x<cols;++x) {
+        float px=left+x*tile,py=top+y*tile;
         if(hard[y][x])texture(retroTextures[1],px,py,tile,tile,{1,1,1});
         else if(soft[y][x])texture(retroTextures[2],px,py,tile,tile,{1,1,1});
     }

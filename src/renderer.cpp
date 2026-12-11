@@ -64,19 +64,20 @@ void Renderer::text(float x,float y,const std::string& s,int font,float r,float 
     glCallLists(static_cast<GLsizei>(s.size()),GL_UNSIGNED_BYTE,s.c_str());
 }
 // [03] The title, board, HUD, and overlays all use the same 2D renderer.
-void Renderer::draw(const Game& game,const View& view) {
+bool Renderer::draw(const Game& game,const View& view,const std::wstring& capturePath) {
     glClearColor(0,0,0,1);glClear(GL_COLOR_BUFFER_BIT);
     ui();
     if(view.menu&&!view.help&&!view.ranking)retroTitleScreen();
     else {retroHud(game,view);retroBoard(game,view);retroOverlay(game,view);}
-    SwapBuffers(dc);
+    const bool captured=capturePath.empty()||screenshot(capturePath,true);
+    SwapBuffers(dc);return captured;
 }
 
-// [04] Actual front-buffer capture; useful for a portable presentation artifact.
-bool Renderer::screenshot(const std::wstring& path) {
+// [04] Capture before swapping for hidden render fixtures; F5 reads the visible front buffer.
+bool Renderer::screenshot(const std::wstring& path,bool backBuffer) {
     int stride=((width*3+3)/4)*4;
     std::vector<unsigned char> pixels(size_t(stride)*height);
-    glReadBuffer(GL_FRONT);glPixelStorei(GL_PACK_ALIGNMENT,4);
+    glReadBuffer(backBuffer?GL_BACK:GL_FRONT);glPixelStorei(GL_PACK_ALIGNMENT,4);
     glReadPixels(0,0,width,height,GL_BGR_EXT,GL_UNSIGNED_BYTE,pixels.data());
     BITMAPFILEHEADER header{};BITMAPINFOHEADER info{};
     header.bfType=0x4D42;header.bfOffBits=sizeof(header)+sizeof(info);

@@ -28,9 +28,9 @@ struct View {
 class Renderer {
 public:
     bool initialize(HWND window);
-    void draw(const Game& game, const View& view);
+    bool draw(const Game& game, const View& view, const std::wstring& capturePath = {});
     void resize(int width, int height);
-    bool screenshot(const std::wstring& path);
+    bool screenshot(const std::wstring& path, bool backBuffer = false);
     void shutdown();
 private:
     HDC dc = nullptr;
