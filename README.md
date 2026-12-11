@@ -1,6 +1,6 @@
 # BOMBER / LAB — C++ Bomberman Final Project Demo
 
-`final_project.pdf`의 기본 규칙 ①~⑳과 advanced 항목을 구현한 Windows 1인용 데모입니다. 추가점수 기능 중 2인용은 이번 요청으로 삭제했습니다. C++17, Win32, OpenGL의 2D 텍스처 매핑을 사용하며, 그림·음악은 코드에서 직접 생성합니다. 인터넷, 외부 에셋, 별도 게임 엔진 설치 없이 실행할 수 있습니다.
+`final_project.pdf`의 기본 규칙 ①~⑳과 advanced 항목을 구현한 Windows 1인용 데모입니다. 추가점수 기능 중 2인용은 이번 요청으로 삭제했습니다. C++17, Win32, OpenGL의 2D 텍스처 매핑을 사용합니다. 타일·캐릭터·음악은 코드에서 생성하고, 아이템은 제공된 `item_icons` PNG를 실행 파일에 내장합니다. 인터넷, 별도 이미지 파일 배치나 게임 엔진 설치 없이 실행할 수 있습니다.
 
 UI/UX 브랜치는 `final_project_modification/1122(4)`를 기준으로 초록 타일·입체 블록·파란 구형 캐릭터를 반영했습니다. 상단은 왼쪽 HIGH SCORE, 가운데 MY SCORE, 오른쪽 STAGE로 구성합니다. 모든 화면은 클래식 2D UI를 사용합니다. 자세한 대응표는 [1122(4) 반영 내역](docs/UIUX_1122.md)에 있습니다.
 
@@ -71,13 +71,13 @@ ctest --test-dir build-vs -C Release --output-on-failure
 
 다른 창으로 포커스가 이동하면 입력을 비우고 진행 중인 게임을 일시정지합니다. 1인 전용이며 WASD와 2인용 시작·이동·폭탄 조작은 제거했습니다. 목숨은 3개로 시작합니다. 기존 연속 이동과 짧은 입력의 한 칸 이동은 유지합니다.
 
-**플레이어는 폭발 전의 폭탄 칸을 자유롭게 지나가고 다시 들어갈 수 있습니다.** 일반·관통·원격 폭탄 모두 적용하며, 폭발한 뒤의 화염에 닿으면 피해를 받습니다.
+**설치 직후 겹쳐 있는 자신의 폭탄에서는 빠져나올 수 있지만, 한 번 완전히 벗어나면 해당 폭탄 칸으로 재진입할 수 없습니다.** 일반·관통·원격 폭탄 모두 적용하며, 폭발해 사라지면 다시 이동할 수 있습니다. 폭발 후 화염 피해는 그대로 적용합니다.
 
 **일반 캠페인의 화력은 기본 1칸이며, Fire 아이템을 획득할 때마다 사거리가 1칸씩 증가합니다.** 예를 들어 두 개를 주우면 기본 1칸에서 3칸이 됩니다. 부서지는 벽 아래 아이템은 폭탄으로 벽을 파괴할 때 팝업으로 나타납니다. 노출시킨 연쇄폭발의 화염에는 살아남고, 그 화염이 꺼진 뒤 획득할 수 있습니다. 다른 폭발의 화염에는 파괴됩니다. 일부 F3 연습 장면은 연쇄·관통 시연을 위해 더 큰 화력을 미리 설정합니다.
 
 게임에는 서로 다른 난수 시드로 만든 **15개 맵 레이아웃**이 있습니다. 새 캠페인은 시드로 맵 순서를 섞어 골라오며, 한 캠페인의 세 Stage는 서로 다른 레이아웃을 사용합니다. 내부 Hard block, Soft block, 출구, 숨은 아이템 좌표도 맵별로 달라집니다. 시작 구역과 Fire/Bomb/Speed 아이템 각 2개는 보장하고, 출구까지 걸어갈 수 있는 통로를 냅니다. 보장 배치 외 나머지 벽의 추가 아이템 출현 확률은 **11%**로, 기존 22%의 절반입니다. 종류 선택·출구의 아이템 제외·화염 보호·획득 조건은 유지합니다. 화면에 표시된 MAP 번호와 시드로 같은 레이아웃을 재현할 수 있습니다.
 
-하단의 **F/B/S 배지 숫자는 능력치가 아니라 해당 스테이지에서 획득한 Fire/Bomb/Speed 아이템 개수**입니다. 아이템을 주울 때마다 1씩 증가하며, 다음 스테이지나 새 게임을 시작하면 모두 0으로 초기화됩니다. 화력은 1, 폭탄 용량은 1, 이동 속도는 3칸/초로 돌아갑니다. 누적 점수와 남은 목숨은 다음 스테이지에도 유지합니다.
+필드와 하단 획득 표시는 `item_icons`의 빨강 Fire·파랑 Bomb·초록 Speed 이미지를 사용합니다. 원본 색상과 투명도를 살려 방향광 음영·반사광·부드러운 그림자를 한 번 계산한 뒤 텍스처로 캐시합니다. **하단 숫자는 능력치가 아니라 해당 스테이지에서 획득한 아이템 개수**입니다. 아이템을 주울 때마다 1씩 증가하며, 다음 스테이지나 새 게임을 시작하면 모두 0으로 초기화됩니다. 화력은 1, 폭탄 용량은 1, 이동 속도는 3칸/초로 돌아갑니다. 누적 점수와 남은 목숨은 다음 스테이지에도 유지합니다.
 
 ## 3. 명세·채점 기준 구현표
 
@@ -90,10 +90,10 @@ ctest --test-dir build-vs -C Release --output-on-failure
 | p6 | 플레이어·적·단단한 벽·부서지는 벽·폭탄·화염·숨은 출구 | `Game::buildArena`, `Renderer::retroBoard` | T01, T53, 실제 화면 |
 | p6 | 좌상단 시작, 목숨 0 패배, 적 전멸 후 출구 진입 승리 | `newGame`, `loseLife`, `resolveContacts` | T01, T30, T34~36, T42 |
 | p7 / ① | 네 방향 등속 이동 | `moveActor`, `Player::speed` | T02 |
-| p7 / ② | 단단한 벽·부서지는 벽 통과 금지. 요청 변경으로 플레이어는 폭탄 통과 허용 | `passable`, `moveActor` | T03~06, T74~75 |
+| p7 / ② | 벽·폭탄 통과 금지. 방금 설치한 자신의 폭탄에서 한 번 이탈 허용 | `passable`, `moveActor` | T03~06, T74~75, T81~82 |
 | p8 / ③ | Space로 현재 칸에 폭탄 | `placeBomb`, `Application::input` | T05 |
 | p8 / ④ | 동시 설치 기본 용량 1 | `Player::capacity`, `placeBomb` | T05, T07, T40 |
-| p8 / ⑤ | 요청 변경: 폭발 전 폭탄 칸을 벗어난 뒤에도 재진입 허용 | `passable`, `moveActor` | T06, T74~76, C09 |
+| p8 / ⑤ | 설치 직후 이탈 허용, 완전히 벗어나면 해당 폭탄에 재진입 금지 | `passable`, `moveActor` | T06, T74~76, T81~82, C09 |
 | p9 / ⑥ | 일정 시간 뒤 폭발 | `FuseTime=2.5`, `update` | T08 |
 | p9~10 / ⑦ | 기본 화력 1, 십자 전파, 단단한 벽 차단, 연성 벽 파괴 및 사거리 내 계속 전파, 화염 소멸 | `explodeBombs`, `FlameTime=.5` | T09~12, T15 |
 | p11~12 / ⑧ | 화염에 닿은 다른 폭탄 즉시 연쇄폭발. BFS 큐 | `explodeBombs` | T13~16, F3 장면 1 |
@@ -169,7 +169,7 @@ flowchart LR
 - 방향 전환은 칸 중심에서 합니다. 플레이어의 다음 방향키 입력은 `buffered`에 보관해 중심에 도착했을 때 적용합니다. 대각선 이동과 벽 모서리 관통을 방지합니다.
 - 새 키 입력은 렌더 프레임의 **첫 물리 틱에서만** 버퍼에 저장합니다. 한 프레임에 2·4·8개의 물리 틱이 실행돼도 같은 입력을 다시 저장하지 않습니다. 짧게 한 번 누르면 한 칸 이동하고, 계속 누르면 등속으로 연속 이동합니다. 키를 놓으면 진행 중인 칸의 중심까지 이동한 뒤 멈춥니다. 입력 회귀 테스트 T59~62로 짧은 입력·연속 이동·방향 전환을 확인합니다.
 - 다음 칸이 벽이면 구간을 시작하지 않습니다. 적은 폭탄도 장애물로 취급하며, 이미 이동 중인 목표 칸에 새 폭탄이 생기면 직전 중심 방향으로 되돌립니다.
-- 플레이어는 일반·관통·원격 폭탄 칸을 자유롭게 통과하고 반복해서 재진입할 수 있습니다. 여러 폭탄을 연속으로 지나도 이동 속도는 같고, 폭발 후 화염 피해는 적용합니다. T06·T74~76과 실제 입력 테스트 C09로 검증합니다.
+- 일반·관통·원격 폭탄은 설치한 플레이어가 처음 겹쳐 있는 동안만 빠져나오도록 허용합니다. 완전히 벗어나면 폭탄별 `ownerCanExit`를 해제하여 재진입을 차단합니다. 이동 중 설치도 정상적으로 빠져나오며 적·BFS는 항상 폭탄을 피합니다. T06·T74~76·T81~82와 실제 입력 테스트 C09로 검증합니다.
 - 캐릭터와 화염/아이템 접촉은 원과 칸 AABB의 최근접점 거리로 판단합니다. 적과 플레이어는 두 중심 간 거리로 판단합니다. 몸의 반경까지 고려하므로 단순히 같은 칸인지 비교하는 것보다 자연스럽습니다.
 
 일반 적은 현재 방향으로 갈 수 있으면 교차로에서도 계속 직진합니다. 막혔을 때만 통과 가능한 방향 중 하나를 선택하고, 다른 선택지가 있으면 즉시 U턴을 피합니다. chaser는 먼저 8칸 이하의 BFS 경로를 시도하고, 범위 밖이거나 도달할 수 없으면 일반 적과 같은 방식으로 이동합니다. 방향 결정은 칸 중심에서 하며, 두 종류 모두 기존 실수 좌표 등속 이동을 그대로 사용합니다.
@@ -231,7 +231,7 @@ BFS 자체의 방문 노드·간선 수와 공간 복잡도는 **O(W×H)**입니
 ### F. 렌더링, 시간 처리와 소리
 
 - 2D 화면: 1280×900 기준 직교 좌표계에 바닥·블록·캐릭터·HUD를 그립니다. 창 크기가 바뀌어도 이 비율을 유지하며 남는 공간은 검은 여백으로 채웁니다. 글꼴 크기와 가운데 정렬도 게임 화면 영역에 맞춰 조정합니다. 홈, STAGE 준비, 도움말, 랭킹, 게임 화면이 같은 2D 렌더러를 사용합니다.
-- 텍스처: 64×64 RGBA 바닥·돌·나무·캐릭터 이미지를 코드에서 만들고 `glTexImage2D`로 GPU에 업로드합니다. UV 좌표로 2D 사각형에 매핑합니다. 에셋 출처나 추가 다운로드가 필요하지 않습니다.
+- 텍스처: 64×64 RGBA 바닥·돌·나무·캐릭터 이미지는 코드에서 생성합니다. 아이템은 제공된 PNG를 Windows 리소스로 내장하고 WIC로 RGBA 디코딩한 뒤 음영·반사광·그림자를 적용합니다. `glTexImage2D`로 업로드하고 UV 좌표로 2D 사각형에 매핑합니다. 별도 다운로드가 필요하지 않습니다.
 - 효과: 텍스처에 그린 블록 면과 캐릭터 명암, 아이템 팝업, 반투명 화염, 출구 상태 표시를 사용합니다.
 - 시간: `steady_clock`으로 실시간을 읽고 accumulator에 모읍니다. 게임은 1/120초 고정 틱, 렌더링은 약 60FPS로 분리합니다. 긴 정지 후 과도한 따라잡기를 막기 위해 프레임 delta는 최대 0.1초입니다. 도움말·메뉴·랭킹·일시정지 중에는 게임 시계를 멈춥니다.
 - 소리: 별도 스레드에서 mono 22,050Hz 16bit PCM을 합성합니다. 3개 waveOut 버퍼를 돌리며 배경 선율과 이벤트별 주파수 변화·노이즈·감쇠 포락선을 믹싱합니다. 게임 스레드는 mutex로 보호된 이벤트 큐만 전달하므로 소리가 이동을 막지 않습니다.
@@ -245,40 +245,45 @@ BFS 자체의 방문 노드·간선 수와 공간 복잡도는 **O(W×H)**입니
 | 파일 / 주석 | 현재 줄 범위 | 해당 코드의 역할 |
 |---|---|---|
 | [src/game.hpp](src/game.hpp) / 공통 선언 | L1~10 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
-| [src/game.hpp](src/game.hpp#L11) / [01] | L11~73 | 상수·열거형·좌표·플레이어·적·폭탄·화염·입력 데이터 선언 |
-| [src/game.hpp](src/game.hpp#L74) / [02] | L74~139 | 게임 상태와 공개 API, 내부 시드·이동·파괴 함수 선언 |
+| [src/game.hpp](src/game.hpp#L11) / [01] | L11~74 | 상수·열거형·좌표·플레이어·적·폭탄·화염·입력 데이터 선언 |
+| [src/game.hpp](src/game.hpp#L75) / [02] | L75~140 | 게임 상태와 공개 API, 내부 시드·이동·파괴 함수 선언 |
 | [src/game.cpp](src/game.cpp) / 공통 선언 | L1~10 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
 | [src/game.cpp](src/game.cpp#L11) / [01] | L11~79 | 격자 방향 연산, 칸 중심·속도, 문자열·좌표 접근 |
-| [src/game.cpp](src/game.cpp#L80) / [02] | L80~224 | 고정 시드 맵 생성, 시작 안전구역, 숨은 아이템·출구, 단계 전환 |
-| [src/game.cpp](src/game.cpp#L225) / [03] | L225~278 | 6개 연습 장면의 명시적인 초기 배치와 능력 설정 |
-| [src/game.cpp](src/game.cpp#L279) / [04] | L279~331 | 플레이어 폭탄 통과·적 장애물 판정, BFS 거리·선행 노드·경로 복원, 적의 방향 선택 |
-| [src/game.cpp](src/game.cpp#L332) / [05] | L332~359 | 목표 중심까지 등속 이동, 벽 충돌과 적의 새 폭탄 회피 |
-| [src/game.cpp](src/game.cpp#L360) / [06] | L360~398 | 소유자별 폭탄 용량·중복 설치 제한, 원격 기폭·종류 순환, 블록 파괴·아이템 노출 |
-| [src/game.cpp](src/game.cpp#L399) / [07] | L399~436 | 폭발 큐·중복 제거·벽 스냅샷·블록 칸 화염·폭발 waveId·즉시 연쇄반응 |
-| [src/game.cpp](src/game.cpp#L437) / [08] | L437~503 | 접촉 기하, 적 피해, 목숨·리스폰, 아이템 효과, 열린 출구 판정 |
-| [src/game.cpp](src/game.cpp#L504) / [09] | L504~538 | 고정 틱 갱신 순서, 아이템 등장 애니메이션·타이머·도화선·정지, 이벤트 수거 |
-| [src/game.cpp](src/game.cpp#L539) / [10] | L539~558 | F2 표시용 전체 8칸 BFS 거리 지도 |
+| [src/game.cpp](src/game.cpp#L80) / [02] | L80~225 | 고정 시드 맵 생성, 시작 안전구역, 숨은 아이템·출구, 단계 전환 |
+| [src/game.cpp](src/game.cpp#L226) / [03] | L226~279 | 6개 연습 장면의 명시적인 초기 배치와 능력 설정 |
+| [src/game.cpp](src/game.cpp#L280) / [04] | L280~334 | 설치 폭탄 이탈·재진입 차단·적 장애물 판정, BFS 거리·경로 복원, 적의 방향 선택 |
+| [src/game.cpp](src/game.cpp#L335) / [05] | L335~364 | 목표 중심까지 등속 이동, 벽 충돌·이탈 허용 해제·새 폭탄 회피 |
+| [src/game.cpp](src/game.cpp#L365) / [06] | L365~404 | 소유자별 폭탄 용량·중복 설치 제한·최초 이탈 허용, 원격 기폭·종류 순환, 블록 파괴·아이템 노출 |
+| [src/game.cpp](src/game.cpp#L405) / [07] | L405~442 | 폭발 큐·중복 제거·벽 스냅샷·블록 칸 화염·폭발 waveId·즉시 연쇄반응 |
+| [src/game.cpp](src/game.cpp#L443) / [08] | L443~509 | 접촉 기하, 적 피해, 목숨·리스폰, 아이템 효과, 열린 출구 판정 |
+| [src/game.cpp](src/game.cpp#L510) / [09] | L510~544 | 고정 틱 갱신 순서, 아이템 등장 애니메이션·타이머·도화선·정지, 이벤트 수거 |
+| [src/game.cpp](src/game.cpp#L545) / [10] | L545~564 | F2 표시용 전체 8칸 BFS 거리 지도 |
 | [src/main.cpp](src/main.cpp) / 공통 선언 | L1~15 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
 | [src/main.cpp](src/main.cpp#L16) / [01] | L16~79 | 앱 소유권, 홈·단계 진행·새 게임, 도움말·R/Enter 랭킹·N/M 사운드·시연·캡처 명령 |
 | [src/main.cpp](src/main.cpp#L80) / [02] | L80~113 | 방향키 전용 1인 입력, 방향 버퍼, 최종 클리어 저장·자동 랭킹·이번 기록 선택 |
 | [src/main.cpp](src/main.cpp#L114) / [03] | L114~153 | Win32 창 메시지, 키 반복 입력 방지, 포커스 상실 처리 |
-| [src/main.cpp](src/main.cpp#L154) / [04] | L154~242 | 창 생성·OpenGL/오디오 초기화, 검증용 캡처, 120Hz accumulator, 60FPS 제한, 자원 해제 |
+| [src/main.cpp](src/main.cpp#L154) / [04] | L154~250 | 창 생성·OpenGL/오디오 초기화, 검증용 캡처, 120Hz accumulator, 60FPS 제한, 자원 해제 |
 | [src/movement.hpp](src/movement.hpp) / 공통 선언 | L1~4 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
 | [src/movement.hpp](src/movement.hpp#L5) / [01] | L5~17 | 렌더 프레임의 새 키 입력을 첫 물리 틱에서만 소비, 유지 입력·칸 중심 방향 버퍼 처리 |
-| [src/renderer.hpp](src/renderer.hpp) | L1~54 | 렌더러 API, 화면 상태·핸들·텍스처·폰트 선언 |
+| [src/renderer.hpp](src/renderer.hpp) | L1~56 | 렌더러 API, 화면 상태·핸들·텍스처·폰트 선언 |
 | [src/viewport.hpp](src/viewport.hpp) / 공통 선언 | L1~6 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
 | [src/viewport.hpp](src/viewport.hpp#L7) / [01] | L7~25 | 1280×900 가상 캔버스 비율을 유지하는 중앙 뷰포트와 여백 계산 |
 | [src/renderer.cpp](src/renderer.cpp) / 공통 선언 | L1~6 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
-| [src/renderer.cpp](src/renderer.cpp#L7) / [01] | L7~54 | 2D WGL 자원·폰트·텍스처 생성, 비율을 유지하는 리사이즈·자원 해제 |
-| [src/renderer.cpp](src/renderer.cpp#L55) / [02] | L55~65 | 2D 직교 좌표와 글꼴 출력 |
-| [src/renderer.cpp](src/renderer.cpp#L66) / [03] | L66~74 | 2D 홈·보드·HUD·오버레이 합성 |
-| [src/renderer.cpp](src/renderer.cpp#L75) / [04] | L75~93 | OpenGL front buffer 읽기와 BMP 파일 저장 |
-| [src/retro.cpp](src/retro.cpp) / 공통 선언 | L1~40 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
-| [src/retro.cpp](src/retro.cpp#L41) / [01] | L41~104 | 1122(4) 색상·입체 면·방향광·반사광을 64x64 RGBA 텍스처로 캐시, 글자 중앙 정렬 |
-| [src/retro.cpp](src/retro.cpp#L105) / [02] | L105~172 | 연속 실수 좌표를 따르는 일반·추격 적과 플레이어, 아이템 팝업, 화염, 출구, F2 8칸 탐색 영역·최단 경로 |
-| [src/retro.cpp](src/retro.cpp#L173) / [03] | L173~204 | 왼쪽 HIGH SCORE·가운데 MY SCORE·오른쪽 STAGE 헤더, 중앙 게임판 테두리, 목숨·F/B/S 배지 |
-| [src/retro.cpp](src/retro.cpp#L205) / [04] | L205~251 | 타이틀 로고·미리보기 맵·시작 안내의 홈 화면 |
-| [src/retro.cpp](src/retro.cpp#L252) / [05] | L252~311 | 중앙 STAGE # 준비 화면, 도움말·랭킹·클리어·재시작 오버레이 |
+| [src/renderer.cpp](src/renderer.cpp#L7) / [01] | L7~64 | 2D WGL 자원·폰트·텍스처 생성, 비율을 유지하는 리사이즈·자원 해제 |
+| [src/renderer.cpp](src/renderer.cpp#L65) / [02] | L65~75 | 2D 직교 좌표와 글꼴 출력 |
+| [src/renderer.cpp](src/renderer.cpp#L76) / [03] | L76~85 | 2D 홈·보드·HUD·오버레이 합성 |
+| [src/renderer.cpp](src/renderer.cpp#L86) / [04] | L86~104 | OpenGL front buffer 읽기와 BMP 파일 저장 |
+| [src/retro.cpp](src/retro.cpp) / 공통 선언 | L1~41 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
+| [src/retro.cpp](src/retro.cpp#L42) / [01] | L42~110 | 1122(4) 색상·입체 면·방향광·반사광, 내장 PNG 아이템 조명을 64x64 RGBA 텍스처로 캐시 |
+| [src/retro.cpp](src/retro.cpp#L111) / [02] | L111~181 | 연속 실수 좌표의 일반·추격 적과 플레이어, PNG 아이템 팝업, 화염, 출구, F2 탐색 영역·최단 경로 |
+| [src/retro.cpp](src/retro.cpp#L182) / [03] | L182~214 | 왼쪽 HIGH SCORE·가운데 MY SCORE·오른쪽 STAGE 헤더, 중앙 게임판, 목숨·아이템 아이콘·획득 횟수 |
+| [src/retro.cpp](src/retro.cpp#L215) / [04] | L215~264 | 타이틀 로고·미리보기 맵·시작 안내의 홈 화면 |
+| [src/retro.cpp](src/retro.cpp#L265) / [05] | L265~324 | 중앙 STAGE # 준비 화면, 도움말·랭킹·클리어·재시작 오버레이 |
+| [src/item_icons.hpp](src/item_icons.hpp) / 공통 선언 | L1~5 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
+| [src/item_icons.hpp](src/item_icons.hpp#L6) / [01] | L6~14 | 실행 파일 내장 PNG 아이콘의 RGBA 데이터·디코딩·조명 처리 API |
+| [src/item_icons.cpp](src/item_icons.cpp) / 공통 선언 | L1~47 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
+| [src/item_icons.cpp](src/item_icons.cpp#L48) / [01] | L48~61 | Windows 리소스에 내장한 제공 PNG를 WIC로 RGBA 디코딩 |
+| [src/item_icons.cpp](src/item_icons.cpp#L62) / [02] | L62~94 | 둥근 카드 법선·좌측 상단 방향광·반사광·부드러운 그림자와 투명도 합성 |
 | [src/audio.hpp](src/audio.hpp) / 공통 선언 | L1~7 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
 | [src/audio.hpp](src/audio.hpp#L8) / [01] | L8~23 | 별도 스레드·원자 플래그·mutex 이벤트 큐를 가진 오디오 인터페이스 |
 | [src/audio.cpp](src/audio.cpp) / 공통 선언 | L1~15 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
@@ -291,22 +296,25 @@ BFS 자체의 방문 노드·간선 수와 공간 복잡도는 **O(W×H)**입니
 | [src/scores.cpp](src/scores.cpp#L53) / [02] | L53~86 | 임시 파일 완성 후 교체, 기존 파일 보존, 동점·10위 경계를 반영한 신규 기록 위치 반환, 로컬 완료 시각 생성 |
 | [tests/test_game.cpp](tests/test_game.cpp) / 공통 선언 | L1~13 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
 | [tests/test_game.cpp](tests/test_game.cpp#L14) / [01] | L14~49 | 테스트 하네스·실패 집계·독립 빈 맵·시간 진행 도우미 |
-| [tests/test_game.cpp](tests/test_game.cpp#L50) / [02] | L50~139 | T01~17: 시작·이동·설치·폭발·연쇄반응 |
-| [tests/test_game.cpp](tests/test_game.cpp#L140) / [03] | L140~222 | T18~36: 적 이동·8칸 BFS 경계·피격·목숨·숨은 출구·승리 |
-| [tests/test_game.cpp](tests/test_game.cpp#L223) / [04] | L223~406 | T37~58: 아이템·단계별 초기화·특수 폭탄·1인 고정·캠페인/연습 적 구성·한 번 피격·중복 점수 방지·속도 유지·정지·랭킹·장시간 검증 |
-| [tests/test_game.cpp](tests/test_game.cpp#L407) / [05] | L407~464 | T59~62: 여러 물리 틱의 짧은 입력 중복 방지, 연속 이동·방향 전환·연속 탭 입력 회귀 |
-| [tests/test_game.cpp](tests/test_game.cpp#L465) / [06] | L465~540 | T63~73: 직진 적·BFS, Fire 획득별 범위 증가, 탐색 영역·팝업 시간, 부서진 칸 화염·연쇄폭발 아이템 보호·화염 접촉 |
-| [tests/test_game.cpp](tests/test_game.cpp#L541) / [07] | L541~563 | T74~76: 여러 폭탄 연속 통과, 이동 중 나타난 폭탄 통과, 재진입 후 폭발 피해 |
-| [tests/test_game.cpp](tests/test_game.cpp#L564) / [08] | L564~619 | T77~80: 구형·미완료 기록 제외, 24시간제 시각, 동점 순서, 동일 기록·10위 경계의 신규 기록 위치 |
-| [tests/test_controls.cpp](tests/test_controls.cpp) / 공통 선언 | L1~8 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
-| [tests/test_controls.cpp](tests/test_controls.cpp#L9) / [01] | L9~38 | 실제 main.cpp 키 메시지 핸들러를 데스크톱 입력 주입 없이 호출하는 테스트 하네스 |
-| [tests/test_controls.cpp](tests/test_controls.cpp#L39) / [02] | L39~296 | C01~C18: 홈·단계·방향키·1인 입력, 도움말·R/Enter 랭킹·N/M 사운드, 아이템 초기화·재시작·폭탄·창 비율, 최종 클리어 자동 랭킹·이번 기록 선택·10위 밖·저장 실패·복귀 입력 소비 |
-| [CMakeLists.txt](CMakeLists.txt) | L1~33 | 코어·게임·테스트 빌드 대상, 시스템 라이브러리, CTest 등록 |
-| [build.ps1](build.ps1) | L1~20 | GCC 탐색 → 규칙 테스트 빌드·실행 → GUI 정적 링크 |
+| [tests/test_game.cpp](tests/test_game.cpp#L50) / [02] | L50~140 | T01~17: 시작·이동·설치·최초 이탈·재진입 금지·폭발·연쇄반응 |
+| [tests/test_game.cpp](tests/test_game.cpp#L141) / [03] | L141~223 | T18~36: 적 이동·8칸 BFS 경계·피격·목숨·숨은 출구·승리 |
+| [tests/test_game.cpp](tests/test_game.cpp#L224) / [04] | L224~407 | T37~58: 아이템·단계별 초기화·특수 폭탄·1인 고정·캠페인/연습 적 구성·한 번 피격·중복 점수 방지·속도 유지·정지·랭킹·장시간 검증 |
+| [tests/test_game.cpp](tests/test_game.cpp#L408) / [05] | L408~465 | T59~62: 여러 물리 틱의 짧은 입력 중복 방지, 연속 이동·방향 전환·연속 탭 입력 회귀 |
+| [tests/test_game.cpp](tests/test_game.cpp#L466) / [06] | L466~541 | T63~73: 직진 적·BFS, Fire 획득별 범위 증가, 탐색 영역·팝업 시간, 부서진 칸 화염·연쇄폭발 아이템 보호·화염 접촉 |
+| [tests/test_game.cpp](tests/test_game.cpp#L542) / [07] | L542~565 | T74~76: 폭탄별 이탈 허용 해제·이동 중 나타난 폭탄 회피·인접 폭발 피해 |
+| [tests/test_game.cpp](tests/test_game.cpp#L566) / [08] | L566~618 | T77~80: 구형·미완료 기록 제외, 24시간제 시각, 동점 순서, 동일 기록·10위 경계의 신규 기록 위치 |
+| [tests/test_game.cpp](tests/test_game.cpp#L619) / [09] | L619~641 | T81~82: 칸 경계 전후 설치·부드러운 이탈·재진입 차단·폭발 후 충돌 제거 |
+| [tests/test_controls.cpp](tests/test_controls.cpp) / 공통 선언 | L1~9 | 헤더 포함, 컴파일 옵션 매크로, namespace 및 공통 선언 |
+| [tests/test_controls.cpp](tests/test_controls.cpp#L10) / [01] | L10~39 | 실제 main.cpp 키 메시지 핸들러를 데스크톱 입력 주입 없이 호출하는 테스트 하네스 |
+| [tests/test_controls.cpp](tests/test_controls.cpp#L40) / [02] | L40~330 | C01~C20: 입력·단계·폭탄 이탈 후 재진입 금지·랭킹·창 비율·복귀 입력, 내장 PNG 색상·투명도·음영·반사광·그림자 |
+| [CMakeLists.txt](CMakeLists.txt) | L1~39 | 코어·게임·테스트 빌드 대상, 시스템 라이브러리, CTest 등록 |
+| [src/item_icon_resources.h](src/item_icon_resources.h) | L1~4 | 내장 아이템 PNG의 리소스 ID |
+| [src/item_icons.rc](src/item_icons.rc) | L1~4 | 제공된 Fire/Bomb/Speed 64px PNG 리소스 목록 |
+| [build.ps1](build.ps1) | L1~24 | GCC 탐색 → 규칙 테스트 빌드·실행 → GUI 정적 링크 |
 | [Run Demo.cmd](Run Demo.cmd) | L1~4 | 소스에 맞는 실행 파일을 찾는 run.ps1 호출 |
 | [run.ps1](run.ps1) | L1~27 | 소스보다 새 실행 파일 선택, 필요 시 GCC/MSBuild 빌드 후 실행 |
-| [scripts/package.py](scripts/package.py) | L1~34 | 검증된 소스·문서·실행 파일 묶기, ZIP 무결성 검사·SHA256 |
-| [scripts/update_code_map.py](scripts/update_code_map.py) | L1~72 | README 영역·함수 줄 번호 자동 갱신 |
+| [scripts/package.py](scripts/package.py) | L1~35 | 검증된 소스·문서·실행 파일 묶기, ZIP 무결성 검사·SHA256 |
+| [scripts/update_code_map.py](scripts/update_code_map.py) | L1~77 | README 영역·함수 줄 번호 자동 갱신 |
 
 ### 함수 찾기
 
@@ -327,42 +335,42 @@ BFS 자체의 방문 노드·간선 수와 공간 복잡도는 **O(W×H)**입니
 | `Game::buildArena` | [src/game.cpp:L81](src/game.cpp#L81) |
 | `Game::newGame` | [src/game.cpp:L176](src/game.cpp#L176) |
 | `Game::loadStage` | [src/game.cpp:L195](src/game.cpp#L195) |
-| `Game::nextStage` | [src/game.cpp:L220](src/game.cpp#L220) |
-| `Game::loadScene` | [src/game.cpp:L226](src/game.cpp#L226) |
-| `Game::passable` | [src/game.cpp:L280](src/game.cpp#L280) |
-| `Game::shortestPath` | [src/game.cpp:L287](src/game.cpp#L287) |
-| `Game::chooseEnemyDirection` | [src/game.cpp:L312](src/game.cpp#L312) |
-| `Game::moveActor` | [src/game.cpp:L333](src/game.cpp#L333) |
-| `Game::placeBomb` | [src/game.cpp:L361](src/game.cpp#L361) |
-| `Game::detonateRemote` | [src/game.cpp:L376](src/game.cpp#L376) |
-| `Game::cycleBomb` | [src/game.cpp:L382](src/game.cpp#L382) |
-| `Game::reveal` | [src/game.cpp:L386](src/game.cpp#L386) |
-| `Game::addFlame` | [src/game.cpp:L392](src/game.cpp#L392) |
-| `Game::explodeBombs` | [src/game.cpp:L400](src/game.cpp#L400) |
-| `Game::touches` | [src/game.cpp:L438](src/game.cpp#L438) |
-| `Game::aliveEnemies` | [src/game.cpp:L443](src/game.cpp#L443) |
-| `Game::exitOpen` | [src/game.cpp:L446](src/game.cpp#L446) |
-| `Game::resetPositions` | [src/game.cpp:L447](src/game.cpp#L447) |
-| `Game::loseLife` | [src/game.cpp:L455](src/game.cpp#L455) |
-| `Game::resolveContacts` | [src/game.cpp:L462](src/game.cpp#L462) |
-| `Game::togglePause` | [src/game.cpp:L505](src/game.cpp#L505) |
-| `Game::update` | [src/game.cpp:L509](src/game.cpp#L509) |
-| `Game::takeEvents` | [src/game.cpp:L535](src/game.cpp#L535) |
-| `Game::distanceMap` | [src/game.cpp:L540](src/game.cpp#L540) |
+| `Game::nextStage` | [src/game.cpp:L221](src/game.cpp#L221) |
+| `Game::loadScene` | [src/game.cpp:L227](src/game.cpp#L227) |
+| `Game::passable` | [src/game.cpp:L281](src/game.cpp#L281) |
+| `Game::shortestPath` | [src/game.cpp:L290](src/game.cpp#L290) |
+| `Game::chooseEnemyDirection` | [src/game.cpp:L315](src/game.cpp#L315) |
+| `Game::moveActor` | [src/game.cpp:L336](src/game.cpp#L336) |
+| `Game::placeBomb` | [src/game.cpp:L366](src/game.cpp#L366) |
+| `Game::detonateRemote` | [src/game.cpp:L382](src/game.cpp#L382) |
+| `Game::cycleBomb` | [src/game.cpp:L388](src/game.cpp#L388) |
+| `Game::reveal` | [src/game.cpp:L392](src/game.cpp#L392) |
+| `Game::addFlame` | [src/game.cpp:L398](src/game.cpp#L398) |
+| `Game::explodeBombs` | [src/game.cpp:L406](src/game.cpp#L406) |
+| `Game::touches` | [src/game.cpp:L444](src/game.cpp#L444) |
+| `Game::aliveEnemies` | [src/game.cpp:L449](src/game.cpp#L449) |
+| `Game::exitOpen` | [src/game.cpp:L452](src/game.cpp#L452) |
+| `Game::resetPositions` | [src/game.cpp:L453](src/game.cpp#L453) |
+| `Game::loseLife` | [src/game.cpp:L461](src/game.cpp#L461) |
+| `Game::resolveContacts` | [src/game.cpp:L468](src/game.cpp#L468) |
+| `Game::togglePause` | [src/game.cpp:L511](src/game.cpp#L511) |
+| `Game::update` | [src/game.cpp:L515](src/game.cpp#L515) |
+| `Game::takeEvents` | [src/game.cpp:L541](src/game.cpp#L541) |
+| `Game::distanceMap` | [src/game.cpp:L546](src/game.cpp#L546) |
 | `Renderer::initialize` | [src/renderer.cpp:L8](src/renderer.cpp#L8) |
 | `Renderer::createFonts` | [src/renderer.cpp:L22](src/renderer.cpp#L22) |
-| `Renderer::resize` | [src/renderer.cpp:L40](src/renderer.cpp#L40) |
-| `Renderer::shutdown` | [src/renderer.cpp:L46](src/renderer.cpp#L46) |
-| `Renderer::ui` | [src/renderer.cpp:L56](src/renderer.cpp#L56) |
-| `Renderer::text` | [src/renderer.cpp:L62](src/renderer.cpp#L62) |
-| `Renderer::draw` | [src/renderer.cpp:L67](src/renderer.cpp#L67) |
-| `Renderer::screenshot` | [src/renderer.cpp:L76](src/renderer.cpp#L76) |
-| `Renderer::initRetro` | [src/retro.cpp:L42](src/retro.cpp#L42) |
-| `Renderer::centered` | [src/retro.cpp:L99](src/retro.cpp#L99) |
-| `Renderer::retroBoard` | [src/retro.cpp:L106](src/retro.cpp#L106) |
-| `Renderer::retroHud` | [src/retro.cpp:L174](src/retro.cpp#L174) |
-| `Renderer::retroTitleScreen` | [src/retro.cpp:L206](src/retro.cpp#L206) |
-| `Renderer::retroOverlay` | [src/retro.cpp:L253](src/retro.cpp#L253) |
+| `Renderer::resize` | [src/renderer.cpp:L50](src/renderer.cpp#L50) |
+| `Renderer::shutdown` | [src/renderer.cpp:L56](src/renderer.cpp#L56) |
+| `Renderer::ui` | [src/renderer.cpp:L66](src/renderer.cpp#L66) |
+| `Renderer::text` | [src/renderer.cpp:L72](src/renderer.cpp#L72) |
+| `Renderer::draw` | [src/renderer.cpp:L77](src/renderer.cpp#L77) |
+| `Renderer::screenshot` | [src/renderer.cpp:L87](src/renderer.cpp#L87) |
+| `Renderer::initRetro` | [src/retro.cpp:L43](src/retro.cpp#L43) |
+| `Renderer::centered` | [src/retro.cpp:L105](src/retro.cpp#L105) |
+| `Renderer::retroBoard` | [src/retro.cpp:L112](src/retro.cpp#L112) |
+| `Renderer::retroHud` | [src/retro.cpp:L183](src/retro.cpp#L183) |
+| `Renderer::retroTitleScreen` | [src/retro.cpp:L216](src/retro.cpp#L216) |
+| `Renderer::retroOverlay` | [src/retro.cpp:L266](src/retro.cpp#L266) |
 | `Audio::start` | [src/audio.cpp:L17](src/audio.cpp#L17) |
 | `Audio::play` | [src/audio.cpp:L23](src/audio.cpp#L23) |
 | `Audio::mute` | [src/audio.cpp:L24](src/audio.cpp#L24) |
@@ -400,8 +408,8 @@ final_project/
     audio.hpp / .cpp         PCM 배경 음악·효과음
     scores.hpp / .cpp        로컬 랭킹 읽기·정렬·원자적 교체
     main.cpp                 창·입력·고정 틱·전체 수명 관리
-  tests/test_game.cpp         83개 게임 규칙·회귀 테스트
-  tests/test_controls.cpp     18개 Win32 입력·화면 전환 테스트
+  tests/test_game.cpp         85개 게임 규칙·회귀 테스트
+  tests/test_controls.cpp     20개 Win32 입력·화면 전환·아이콘 테스트
   scripts/update_code_map.py  README 줄 번호 자동 갱신
   scripts/package.py          배포 ZIP·SHA256 생성 및 무결성 검사
   docs/DEMO_GUIDE.md          발표용 시연 순서

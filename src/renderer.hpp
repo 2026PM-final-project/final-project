@@ -35,12 +35,14 @@ public:
 private:
     HDC dc = nullptr;
     HGLRC context = nullptr;
-    GLuint fonts[4]{}, retroTextures[12]{};
-    std::array<std::array<int, 128>, 4> fontWidths{};
+    static constexpr int FontCount=5,ItemCountFont=4;
+    GLuint fonts[FontCount]{}, retroTextures[12]{};
+    std::array<std::array<int, 128>, FontCount> fontWidths{};
+    float itemCountBaselineOffset=0.f;
     int width = CanvasWidth, height = CanvasHeight;
     Viewport viewport{0, 0, CanvasWidth, CanvasHeight};
     bool createFonts();
-    void initRetro();
+    bool initRetro();
     void retroBoard(const Game& game, const View& view);
     void retroHud(const Game& game, const View& view);
     void retroOverlay(const Game& game, const View& view);

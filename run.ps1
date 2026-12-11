@@ -1,7 +1,7 @@
 param([switch]$NoLaunch)
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath $PSScriptRoot
-$sourceTime = (Get-ChildItem -LiteralPath 'src' -Recurse -File | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1).LastWriteTimeUtc
+$sourceTime = (Get-ChildItem -LiteralPath @('src','item_icons') -Recurse -File | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1).LastWriteTimeUtc
 $candidates = @('build/BombermanDemo.exe','build-vs/Release/BombermanDemo.exe','build-vs/Debug/BombermanDemo.exe')
 function Get-CurrentExecutable {
     @($candidates | ForEach-Object { if (Test-Path -LiteralPath $_) { Get-Item -LiteralPath $_ } } |

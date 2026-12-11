@@ -1,5 +1,6 @@
 #define BOMBER_INPUT_TEST
 #include "../src/main.cpp"
+#include "item_icons.hpp"
 #include <cmath>
 #include <fstream>
 #include <functional>
@@ -121,15 +122,15 @@ int main() {
         app.game.players[0].invincible=0;tap(app,'E');
         require(app.game.bombs.empty()&&app.game.lives==2);
     });
-    test("C09 arrow taps can repeatedly re-enter a bomb placed with Space",[]{
+    test("C09 arrow taps can leave a bomb placed with Space but cannot reenter it",[]{
         Application app;arena(app);auto& player=app.game.players[0];
         player.x=player.y=5.5f;player.spawn=player.target={5,5};
         tap(app,VK_SPACE);require(app.game.bombs.size()==1);
-        for(int crossing=0;crossing<2;++crossing) {
-            tap(app,VK_RIGHT);for(int i=0;i<22;++i)frame(app);
-            require(closeTo(player.x,6.5f)&&closeTo(player.y,5.5f));
+        tap(app,VK_RIGHT);for(int i=0;i<22;++i)frame(app);
+        require(closeTo(player.x,6.5f)&&closeTo(player.y,5.5f));
+        for(int attempt=0;attempt<2;++attempt) {
             tap(app,VK_LEFT);for(int i=0;i<22;++i)frame(app);
-            require(closeTo(player.x,5.5f)&&closeTo(player.y,5.5f));
+            require(closeTo(player.x,6.5f)&&closeTo(player.y,5.5f));
             require(app.game.bombs.size()==1&&app.game.lives==3);
         }
     });
@@ -290,6 +291,39 @@ int main() {
         require(app.view.ranks.empty()&&!app.game.notice.empty()&&!std::filesystem::exists(app.directory));
         frame(app);tap(app,VK_RETURN);
         require(!app.view.ranking&&app.game.stage==3&&app.game.phase==Phase::Victory&&app.game.score==4321);
+    });
+    test("C19 supplied Fire Bomb and Speed PNGs are embedded with their distinct colors",[]{
+        ItemIconImages images;require(loadItemIconImages(images));
+        for(int kind=0;kind<3;++kind) {
+            require(images[kind].size()==ItemIconSize*ItemIconSize*4);
+            int accentPixels=0;
+            for(size_t at=0;at<images[kind].size();at+=4) {
+                const int r=images[kind][at],g=images[kind][at+1],b=images[kind][at+2];
+                if(images[kind][at+3]>200&&((kind==0&&r>g+50&&r>b+50)||
+                    (kind==1&&b>r+50&&b>g+50)||(kind==2&&g>r+30&&g>b+30)))++accentPixels;
+            }
+            require(accentPixels>100);
+            const auto shaded=shadeItemIcon(images[kind]);
+            require(shaded.size()==images[kind].size()&&shaded!=images[kind]);
+            require(shaded[3]==0,"transparent corner became opaque");
+        }
+        require(images[0]!=images[1]&&images[1]!=images[2]);
+    });
+    test("C20 icon lighting adds directional shading specular reflection and a transparent shadow",[]{
+        IconPixels card(ItemIconSize*ItemIconSize*4,0);
+        for(int y=8;y<56;++y)for(int x=8;x<56;++x) {
+            const int at=(y*ItemIconSize+x)*4;
+            card[at]=card[at+1]=card[at+2]=128;card[at+3]=255;
+        }
+        const auto shaded=shadeItemIcon(card);int darkest=255,brightest=0;
+        for(int y=8;y<56;++y)for(int x=8;x<56;++x) {
+            const int at=(y*ItemIconSize+x)*4;
+            darkest=std::min(darkest,int(shaded[at]));brightest=std::max(brightest,int(shaded[at]));
+            require(shaded[at+3]==255);
+        }
+        require(darkest<128&&brightest>128);
+        require(shaded[(12*ItemIconSize+12)*4]>shaded[(51*ItemIconSize+51)*4]);
+        require(shaded[(56*ItemIconSize+56)*4+3]>0&&shaded[3]==0);
     });
     std::cout<<passed<<" controls passed, "<<failed<<" failed\n";
     return failed?1:0;

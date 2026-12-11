@@ -8,9 +8,10 @@ required = [
     "README.md", "final_project.pdf", "Run Demo.cmd", "build.ps1",
     "CMakeLists.txt", ".gitignore", "run.ps1", "Bomberman.sln",
     "BombermanDemo.vcxproj", "bomber_tests.vcxproj", "build/BombermanDemo.exe", "build/bomber_tests.exe",
+    "item_icons/item_fire_cross_64.png", "item_icons/item_bomb_64.png", "item_icons/item_speed_face_64.png",
 ]
 paths = [root / name for name in required]
-for folder in ["src", "tests", "scripts", "docs"]:
+for folder in ["src", "tests", "scripts", "docs", "item_icons"]:
     paths.extend(path for path in (root / folder).rglob("*")
                  if path.is_file() and "__pycache__" not in path.parts)
 missing = [str(path) for path in paths if not path.is_file()]

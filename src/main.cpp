@@ -187,6 +187,14 @@ int WINAPI WinMain(HINSTANCE instance,HINSTANCE,LPSTR commandLine,int show) {
             app.game.explodeBombs({id});
         }
         if(capture=="help")app.view.help=true;
+        if(capture=="items") {
+            app.start();app.view.readyTime=0;
+            const Item kinds[]={Item::Fire,Item::Bomb,Item::Speed};
+            for(int i=0;i<3;++i) {
+                Cell cell{4+3*i,5};app.game.setTile(cell,Tile::Floor);
+                app.game.items.push_back({cell,kinds[i],.2f,0});
+            }
+        }
         if(capture=="ranking")app.view.ranking=true;
         if(capture=="final-ranking"||capture=="final-ranking-dim"||capture=="final-ranking-outside") {
             app.start();app.game.loadStage(3);app.game.phase=Phase::Victory;app.game.score=10500;

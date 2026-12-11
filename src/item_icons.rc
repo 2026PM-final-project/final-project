@@ -1,0 +1,4 @@
+#include "item_icon_resources.h"
+IDR_ITEM_FIRE RCDATA "item_icons/item_fire_cross_64.png"
+IDR_ITEM_BOMB RCDATA "item_icons/item_bomb_64.png"
+IDR_ITEM_SPEED RCDATA "item_icons/item_speed_face_64.png"

@@ -280,9 +280,11 @@ void Game::loadScene(Scene scene) {
 // [04] Static/dynamic occupancy and shortest paths (BFS with predecessor array).
 bool Game::passable(Cell c, int playerId) const {
     if (tile(c) != Tile::Floor) return false;
-    // Live bombs never block players; enemies and their BFS still avoid them.
-    if (playerId >= 0 && playerId < int(players.size())) return true;
-    for (const auto& b : bombs) if (b.cell == c) return false;
+    for (const auto& b : bombs) if (b.cell == c) {
+        const bool placingPlayer=playerId>=0&&playerId<int(players.size())&&b.owner==playerId;
+        if (placingPlayer&&b.ownerCanExit&&touches(players[playerId],b.cell)) continue;
+        return false;
+    }
     return true;
 }
 std::vector<Cell> Game::shortestPath(Cell from, Cell to, int maxDistance) const {
@@ -353,6 +355,8 @@ void Game::moveActor(Actor& a, float distance, int playerId,
         if (a.travel == Direction::Left) a.x -= step;
         if (a.travel == Direction::Down) a.y += step;
         if (a.travel == Direction::Up) a.y -= step;
+        if (playerId>=0) for (auto& bomb:bombs)
+            if (bomb.owner==playerId&&bomb.ownerCanExit&&!touches(a,bomb.cell)) bomb.ownerCanExit=false;
         distance -= step;
         if (step >= remain - .00001f) { a.x = tx; a.y = ty; a.travel = Direction::None; }
     }
@@ -371,6 +375,7 @@ bool Game::placeBomb(int id) {
     if (active >= p.capacity) return false;
     Bomb b{nextBombId++, id, p.cell(), p.range,
            p.selected == BombKind::Remote ? -1.f : FuseTime, p.selected};
+    b.ownerCanExit=true;
     bombs.push_back(b); events.push_back(Event::Place);
     return true;
 }

@@ -14,7 +14,11 @@ if ($LASTEXITCODE -ne 0) { throw 'Tests failed to compile.' }
 & '.\build\bomber_tests.exe'
 if ($LASTEXITCODE -ne 0) { throw 'Rules test failed.' }
 if (-not $TestOnly) {
-    & $compilerPath @common '-mwindows' 'src/game.cpp' 'src/scores.cpp' 'src/main.cpp' 'src/renderer.cpp' 'src/retro.cpp' 'src/audio.cpp' '-lopengl32' '-lgdi32' '-lwinmm' '-o' 'build/BombermanDemo.exe'
+    $resourceCompiler=Join-Path (Split-Path -Parent $compilerPath) 'windres.exe'
+    if(-not (Test-Path -LiteralPath $resourceCompiler)){throw 'windres.exe not found beside g++.'}
+    & $resourceCompiler '-I.' 'src/item_icons.rc' '-O' 'coff' '-o' 'build/item_icons.res.o'
+    if($LASTEXITCODE -ne 0){throw 'Item icon resources failed to compile.'}
+    & $compilerPath @common '-mwindows' 'src/game.cpp' 'src/scores.cpp' 'src/main.cpp' 'src/renderer.cpp' 'src/retro.cpp' 'src/audio.cpp' 'src/item_icons.cpp' 'build/item_icons.res.o' '-lopengl32' '-lgdi32' '-lwinmm' '-lwindowscodecs' '-lole32' '-o' 'build/BombermanDemo.exe'
     if ($LASTEXITCODE -ne 0) { throw 'Demo failed to compile. Close the running demo before rebuilding.' }
     Write-Host 'Ready: build\BombermanDemo.exe'
 }

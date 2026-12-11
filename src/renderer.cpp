@@ -15,21 +15,31 @@ bool Renderer::initialize(HWND window) {
     context=wglCreateContext(dc);
     if(!context || !wglMakeCurrent(dc,context)) return false;
     if(!createFonts())return false;
-    initRetro();
+    if(!initRetro())return false;
     glBlendFunc(GL_SRC_ALPHA,GL_ONE_MINUS_SRC_ALPHA);
     return true;
 }
 bool Renderer::createFonts() {
-    const int sizes[]={17,24,42,64};
+    const int sizes[FontCount]={17,24,42,64,21};
     float scale=std::min(float(viewport.width)/CanvasWidth,float(viewport.height)/CanvasHeight);
-    for(int i=0;i<4;++i) {
+    for(int i=0;i<FontCount;++i) {
         int pixels=std::max(8,int(std::round(sizes[i]*scale)));
-        HFONT font=CreateFontA(-pixels,0,0,0,i==0?FW_NORMAL:FW_BOLD,FALSE,FALSE,FALSE,
+        HFONT font=CreateFontA(-pixels,0,0,0,(i==0||i==ItemCountFont)?FW_NORMAL:FW_BOLD,FALSE,FALSE,FALSE,
                               ANSI_CHARSET,OUT_TT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,
-                              DEFAULT_PITCH,i>=2?"Arial":"Consolas");
+                              DEFAULT_PITCH,(i==2||i==3)?"Arial":"Consolas");
         auto old=SelectObject(dc,font);GLuint replacement=glGenLists(128);
         BOOL ok=wglUseFontBitmapsA(dc,0,128,replacement);
         GetCharWidth32A(dc,0,127,fontWidths[i].data());
+        if(i==ItemCountFont) {
+            GLYPHMETRICS glyph{};MAT2 identity{};
+            identity.eM11.value=identity.eM22.value=1;
+            if(GetGlyphOutlineA(dc,'0',GGO_METRICS,&glyph,0,nullptr,&identity)!=GDI_ERROR)
+                itemCountBaselineOffset=float(glyph.gmptGlyphOrigin.y)-float(glyph.gmBlackBoxY)*.5f;
+            else {
+                TEXTMETRICA metrics{};GetTextMetricsA(dc,&metrics);
+                itemCountBaselineOffset=float(metrics.tmAscent-metrics.tmDescent)*.5f;
+            }
+        }
         SelectObject(dc,old);DeleteObject(font);
         if(!ok){glDeleteLists(replacement,128);return false;}
         if(fonts[i])glDeleteLists(fonts[i],128);

@@ -58,6 +58,7 @@ struct Bomb {
     int range = 1;
     float fuse = FuseTime;
     BombKind kind = BombKind::Normal;
+    bool ownerCanExit = false;
 };
 struct Flame {
     Cell cell;

@@ -1,4 +1,5 @@
 #include "renderer.hpp"
+#include "item_icons.hpp"
 #include <algorithm>
 #include <cmath>
 #include <iomanip>
@@ -39,7 +40,10 @@ std::string number(int value) {
 }
 
 // [01] 1122(4) raised tile faces and diffuse/specular sphere shading cached as RGBA.
-void Renderer::initRetro() {
+bool Renderer::initRetro() {
+    ItemIconImages itemIcons;
+    if(!loadItemIconImages(itemIcons))return false;
+    for(auto& icon:itemIcons)icon=shadeItemIcon(icon);
     glGenTextures(12,retroTextures);
     const int colors[9][3]={{35,115,255},{227,90,32},{134,30,174},{110,125,153},
                           {30,206,207},{32,33,43},{255,74,50},{50,100,255},{99,185,78}};
@@ -48,7 +52,8 @@ void Renderer::initRetro() {
     const std::array<std::array<float,2>,4> top{{{3,9},{8,3},{39,3},{34,9}}};
     for(int kind=0;kind<12;++kind) {
         std::vector<unsigned char> pixels(64*64*4);
-        for(int iy=0;iy<64;++iy)for(int ix=0;ix<64;++ix) {
+        if(kind>=9)pixels=itemIcons[kind-9];
+        else for(int iy=0;iy<64;++iy)for(int ix=0;ix<64;++ix) {
             float x=(ix+.5f)*40/64,y=(iy+.5f)*40/64;
             int r=0,g=0,b=0,alpha=255;
             auto set=[&](int red,int green,int blue){r=red;g=green;b=blue;};
@@ -95,6 +100,7 @@ void Renderer::initRetro() {
         glTexParameteri(GL_TEXTURE_2D,GL_TEXTURE_MAG_FILTER,kind<3?GL_NEAREST:GL_LINEAR);
         glTexImage2D(GL_TEXTURE_2D,0,GL_RGBA,64,64,0,GL_RGBA,GL_UNSIGNED_BYTE,pixels.data());
     }
+    return true;
 }
 void Renderer::centered(float x,float y,const std::string& str,int font,float r,float g,float b) {
     int pixels=0;
@@ -136,7 +142,7 @@ void Renderer::retroBoard(const Game& game,const View& view) {
         else rect(x+21,y+23,7,9,{.95f,.73f,.15f});
     }
     for(const auto& item:game.items) {
-        float progress=std::min(1.f,item.age/.20f),size=28*(.5f+.5f*progress);
+        float progress=std::min(1.f,item.age/.20f),size=CellSize*.95f*(.5f+.5f*progress);
         float x=BoardX+(item.cell.x+.5f)*CellSize,y=BoardY+(item.cell.y+.5f)*CellSize-5*std::sin(progress*Pi);
         int sprite=item.item==Item::Fire?9:item.item==Item::Bomb?10:11;
         texture(retroTextures[sprite],x-size/2,y-size/2,size,size,{1,1,1});
@@ -189,12 +195,13 @@ void Renderer::retroHud(const Game& game,const View& view) {
     }
     text(74,852,"LIVES "+std::to_string(game.lives),0,.76f,.80f,.9f);
     const auto& player=game.players.front();
-    const char* labels[]={"F","B","S"};
     int values[]={player.fireItemsCollected,player.bombItemsCollected,player.speedItemsCollected};
-    Color colors[]={{.89f,.36f,.22f},{.24f,.42f,.88f},{.39f,.73f,.31f}};
+    constexpr float iconSize=43.2f,rowCenterY=816.f;
+    const float countBaseline=rowCenterY+itemCountBaselineOffset*float(CanvasHeight)/viewport.height;
     for(int i=0;i<3;++i) {
-        float x=340.f+i*130;rect(x,800,31,31,colors[i]);border(x,800,31,31,{.85f,.85f,.85f});
-        centered(x+15.5f,823,labels[i],0,1,1,1);text(x+42,823,"x"+std::to_string(values[i]),0,.95f,.95f,.95f);
+        float x=338.f+i*130;
+        texture(retroTextures[9+i],x,rowCenterY-iconSize*.5f,iconSize,iconSize,{1,1,1});
+        text(x+iconSize+9.6f,countBaseline,"x"+std::to_string(values[i]),ItemCountFont,.95f,.95f,.95f);
     }
     text(842,802,view.paths?"F2 PATH ON":"F2 PATH",0,.88f,.86f,.36f);
     text(1030,802,view.muted?"N/M SOUND OFF":"N/M SOUND ON",0,.88f,.86f,.36f);

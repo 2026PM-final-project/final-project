@@ -72,18 +72,18 @@ int main() {
         auto g=empty();require(g.placeBomb(0));require(g.bombs[0].cell==Cell{1,1});
         at(g.players[0],{3,1});require(!g.placeBomb(0));require(g.bombs.size()==1);
     });
-    test("06 players can leave and re-enter every bomb type in all directions",[]{
+    test("06 every bomb type permits its owner to leave once but blocks reentry in all directions",[]{
         for(auto kind:{BombKind::Normal,BombKind::Pierce,BombKind::Remote})
         for(auto direction:{Direction::Up,Direction::Down,Direction::Left,Direction::Right}) {
             auto g=empty();at(g.players[0],{5,5});g.players[0].selected=kind;
             require(g.placeBomb(0));
-            for(int crossing=0;crossing<2;++crossing) {
-                Input input;input.move[0]=direction;advance(g,1.f/3,input);
-                Cell adjacent=offset({5,5},direction);
-                require(near(g.players[0].x,adjacent.x+.5f)&&near(g.players[0].y,adjacent.y+.5f));
-                require(g.passable({5,5},0)&&!g.passable({5,5}));
+            require(g.passable({5,5},0)&&!g.passable({5,5}));
+            Input input;input.move[0]=direction;advance(g,1.f/3,input);
+            Cell adjacent=offset({5,5},direction);
+            require(!g.bombs[0].ownerCanExit&&!g.passable({5,5},0));
+            for(int attempt=0;attempt<2;++attempt) {
                 input.move[0]=reverse(direction);advance(g,1.f/3,input);
-                require(near(g.players[0].x,5.5f)&&near(g.players[0].y,5.5f));
+                require(near(g.players[0].x,adjacent.x+.5f)&&near(g.players[0].y,adjacent.y+.5f));
                 require(g.bombs.size()==1&&g.flames.empty()&&g.lives==3);
             }
         }
@@ -539,27 +539,28 @@ int main() {
         at(g.players[0],{6,5});g.players[0].spawn={1,1};g.players[0].invincible=0;g.resolveContacts();
         require(g.lives==2&&g.players[0].cell()==Cell{1,1});
     });
-    // [07] Player movement through live bombs, including mid-segment placement.
-    test("74 players cross multiple live bombs at normal movement speed",[]{
-        auto g=empty();g.players[0].capacity=3;
-        for(int x=4;x<=6;++x) {at(g.players[0],{x,5});require(g.placeBomb(0));}
-        at(g.players[0],{3,5});Input input;input.move[0]=Direction::Right;
-        advance(g,4.f/3,input);
+    // [07] One-time bomb escape, blocked reentry and mid-segment occupancy changes.
+    test("74 consecutive bombs each lose their escape permission after the player leaves",[]{
+        auto g=empty();g.players[0].capacity=2;at(g.players[0],{5,5});
+        require(g.placeBomb(0));Input input;input.move[0]=Direction::Right;
+        advance(g,1.f/3,input);require(g.placeBomb(0));advance(g,1.f/3,input);
         require(near(g.players[0].x,7.5f)&&near(g.players[0].y,5.5f));
-        require(g.bombs.size()==3&&g.flames.empty()&&g.lives==3);
+        input.move[0]=Direction::Left;advance(g,1.f/3,input);
+        require(near(g.players[0].x,7.5f)&&g.bombs.size()==2);
+        require(!g.bombs[0].ownerCanExit&&!g.bombs[1].ownerCanExit);
     });
-    test("75 a bomb appearing mid-step does not reverse player movement",[]{
+    test("75 an existing bomb appearing ahead of a moving player blocks the segment",[]{
         auto g=empty();at(g.players[0],{3,5});Input input;input.move[0]=Direction::Right;
         advance(g,FixedStep,input);require(g.players[0].target==Cell{4,5});
         addBomb(g,{4,5});advance(g,1.f/3-FixedStep,input);
-        require(near(g.players[0].x,4.5f)&&near(g.players[0].y,5.5f));
+        require(near(g.players[0].x,3.5f)&&near(g.players[0].y,5.5f));
         require(g.bombs.size()==1&&g.lives==3);
     });
-    test("76 a player standing on a re-entered bomb is hurt when it explodes",[]{
+    test("76 a bomb still hurts an adjacent player whose attempt to reenter was blocked",[]{
         auto g=empty();g.players[0].invincible=0;require(g.placeBomb(0));
         Input input;input.move[0]=Direction::Right;advance(g,1.f/3,input);
         input.move[0]=Direction::Left;advance(g,1.f/3,input);
-        require(near(g.players[0].x,1.5f)&&g.bombs.size()==1&&g.lives==3);
+        require(near(g.players[0].x,2.5f)&&g.bombs.size()==1&&g.lives==3);
         advance(g,2.f);require(g.lives==2&&g.bombs.empty());
     });
     // [08] Only timestamped final-stage clears belong in the ranking.
@@ -614,6 +615,26 @@ int main() {
         require(!saveScore(path,{7000,2,1,entry.clearedAt},&position)&&position==-1);
         auto rows=readScores(path);require(rows.size()==10&&rows[0].score==6000&&rows[1].score==5500);
         std::filesystem::remove(path);
+    });
+    // [09] Escape permissions across cell boundaries and after bomb removal.
+    test("81 bombs placed before or after a cell boundary allow smooth escape but no return",[]{
+        for(auto kind:{BombKind::Normal,BombKind::Pierce,BombKind::Remote})
+        for(float elapsed:{.1f,.22f}) {
+            auto g=empty();at(g.players[0],{5,5});g.players[0].selected=kind;
+            Input input;input.move[0]=Direction::Right;advance(g,elapsed,input);
+            input.place[0]=true;g.update(FixedStep,input);input.place[0]=false;
+            require(g.bombs.size()==1);const Cell bomb=g.bombs[0].cell;
+            advance(g,.7f,input);require(g.players[0].x>bomb.x+1.5f&&!g.bombs[0].ownerCanExit);
+            input.move[0]=Direction::Left;advance(g,1.f,input);
+            require(near(g.players[0].x,bomb.x+1.5f)&&near(g.players[0].y,5.5f));
+        }
+    });
+    test("82 an exploded bomb leaves no collision or stale escape permission",[]{
+        auto g=empty();at(g.players[0],{5,5});g.players[0].selected=BombKind::Remote;
+        require(g.placeBomb(0));Input input;input.move[0]=Direction::Right;advance(g,2.f/3,input);
+        require(!g.passable({5,5},0));g.detonateRemote(0);
+        require(g.bombs.empty()&&g.passable({5,5},0));
+        input.move[0]=Direction::Left;advance(g,2.f/3,input);require(near(g.players[0].x,5.5f));
     });
     std::cout<<"\n"<<passed<<" passed, "<<failed<<" failed\n";
     return failed?1:0;

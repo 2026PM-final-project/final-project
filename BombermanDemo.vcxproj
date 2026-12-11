@@ -12,13 +12,17 @@
   <PropertyGroup><OutDir>build-vs\$(Configuration)\</OutDir><IntDir>build-vs\obj\BombermanDemo\$(Platform)\$(Configuration)\</IntDir></PropertyGroup>
   <ItemDefinitionGroup>
     <ClCompile><WarningLevel>Level4</WarningLevel><SDLCheck>true</SDLCheck><LanguageStandard>stdcpp17</LanguageStandard><ConformanceMode>true</ConformanceMode><AdditionalOptions>/utf-8 %(AdditionalOptions)</AdditionalOptions><AdditionalIncludeDirectories>src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories><PrecompiledHeader>NotUsing</PrecompiledHeader></ClCompile>
-    <Link><SubSystem>Windows</SubSystem><GenerateDebugInformation>true</GenerateDebugInformation><AdditionalDependencies>opengl32.lib;gdi32.lib;winmm.lib;%(AdditionalDependencies)</AdditionalDependencies></Link>
+    <ResourceCompile><AdditionalIncludeDirectories>$(ProjectDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ResourceCompile>
+    <Link><SubSystem>Windows</SubSystem><GenerateDebugInformation>true</GenerateDebugInformation><AdditionalDependencies>opengl32.lib;gdi32.lib;winmm.lib;windowscodecs.lib;ole32.lib;%(AdditionalDependencies)</AdditionalDependencies></Link>
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="src\main.cpp" /><ClCompile Include="src\renderer.cpp" /><ClCompile Include="src\retro.cpp" /><ClCompile Include="src\audio.cpp" /><ClCompile Include="src\game.cpp" /><ClCompile Include="src\scores.cpp" />
+    <ClCompile Include="src\item_icons.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="src\audio.hpp" /><ClInclude Include="src\renderer.hpp" /><ClInclude Include="src\viewport.hpp" /><ClInclude Include="src\movement.hpp" /><ClInclude Include="src\game.hpp" /><ClInclude Include="src\scores.hpp" />
+    <ClInclude Include="src\item_icons.hpp" /><ClInclude Include="src\item_icon_resources.h" />
   </ItemGroup>
+  <ItemGroup><ResourceCompile Include="src\item_icons.rc" /></ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 </Project>
