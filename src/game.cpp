@@ -211,7 +211,8 @@ void Game::loadStage(int number) {
     add({13, 1}, EnemyKind::Wanderer);
     add({1, 11}, EnemyKind::Chaser);
     add({7, 7}, EnemyKind::Wanderer);
-    if (stage >= 3) add({9, 3}, EnemyKind::Chaser);
+    if (stage == 2) add({9, 3}, EnemyKind::Wanderer);
+    else if (stage >= 3) add({9, 3}, EnemyKind::Chaser);
     resetPositions();
     // Initial play has no immunity: the player can demonstrate self-inflicted damage.
     for (auto& p : players) p.invincible = 0;
@@ -422,8 +423,8 @@ void Game::explodeBombs(const std::vector<int>& ids) {
                 // 17:29: the destroyed crate cell burns too; protect its drop for this wave.
                 addFlame(c, b.owner, blastId, waveId);
                 if (tile(c) == Tile::Soft) reveal(c, waveId);
-                // A regular blast breaks every soft block within its range;
-                // only hard walls stop the ray. Pierce keeps its distinct behavior elsewhere.
+                // Normal blasts stop at the first soft block; piercing blasts continue.
+                if (b.kind != BombKind::Pierce) break;
                 continue;
             }
             addFlame(c, b.owner, blastId, waveId);

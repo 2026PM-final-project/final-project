@@ -101,11 +101,11 @@ int main() {
         auto g=empty();g.setTile({6,5},Tile::Hard);addBomb(g,{5,5},4);g.explodeBombs({1});
         require(!fireAt(g,{6,5})&&!fireAt(g,{7,5})&&g.tile({6,5})==Tile::Hard);
     });
-    test("11 range blast breaks every soft block until a hard wall",[]{
+    test("11 normal blast breaks and stops at the first soft block",[]{
         auto g=empty();g.setTile({6,5},Tile::Soft);g.setTile({7,5},Tile::Soft);g.setTile({8,5},Tile::Soft);
         g.setTile({9,5},Tile::Hard);addBomb(g,{5,5},5);g.explodeBombs({1});
-        require(g.tile({6,5})==Tile::Floor&&g.tile({7,5})==Tile::Floor&&g.tile({8,5})==Tile::Floor);
-        require(fireAt(g,{6,5})&&fireAt(g,{7,5})&&fireAt(g,{8,5}));
+        require(g.tile({6,5})==Tile::Floor&&g.tile({7,5})==Tile::Soft&&g.tile({8,5})==Tile::Soft);
+        require(fireAt(g,{6,5})&&!fireAt(g,{7,5})&&!fireAt(g,{8,5}));
         require(!fireAt(g,{9,5})&&!fireAt(g,{10,5}));
     });
     test("12 flames expire after half second",[]{
@@ -122,10 +122,11 @@ int main() {
         auto g=empty();addBomb(g,{5,5});g.explodeBombs({1,1,1});
         require(g.flames.size()==5&&g.bombs.empty());
     });
-    test("15 simultaneous rays break and pass through soft blocks",[]{
-        auto g=empty();g.setTile({5,5},Tile::Soft);addBomb(g,{3,5},5);addBomb(g,{7,5},5);
+    test("15 simultaneous rays stop at a soft block",[]{
+        auto g=empty();g.setTile({5,5},Tile::Soft);addBomb(g,{3,5},5);addBomb(g,{5,3},5);
         g.explodeBombs({1,2});require(g.bombs.empty());
-        require(g.tile({5,5})==Tile::Floor&&fireAt(g,{4,5})&&fireAt(g,{5,5})&&fireAt(g,{6,5}));
+        require(g.tile({5,5})==Tile::Floor&&fireAt(g,{4,5})&&fireAt(g,{5,5})&&fireAt(g,{5,4}));
+        require(!fireAt(g,{6,5})&&!fireAt(g,{5,6}));
         auto events=g.takeEvents();require(std::count(events.begin(),events.end(),Event::Explode)==2);
     });
     test("16 bomb ray stops at another bomb",[]{
@@ -304,10 +305,10 @@ int main() {
         for(unsigned seed=0;seed<32;++seed) {
             Game g(seed);
             for(int stage=1;stage<=3;++stage) {
-                g.loadStage(stage);require(g.aliveEnemies()==(stage==3?4:3));
+                g.loadStage(stage);require(g.aliveEnemies()==(stage==1?3:4));
                 require(std::count_if(g.enemies.begin(),g.enemies.end(),[](const Enemy& enemy){
                     return enemy.kind==EnemyKind::Wanderer;
-                })==2);
+                })==(stage==2?3:2));
                 verifyEnemies(g);
             }
             for(int scene=0;scene<6;++scene) {g.loadScene(Scene(scene));verifyEnemies(g);}
